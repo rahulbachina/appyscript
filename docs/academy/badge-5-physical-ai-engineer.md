@@ -17,34 +17,38 @@ nav_order: 6
 
 ---
 
-## 1. Closed-Loop Proportional Control in AppyScript
+## 1. Calculate a Proportional Command in Simulation
 
-Real industrial robots don't just bang between `0%` and `100%` speed — they compute smooth **proportional error** so they slow down gracefully as they approach a wall:
+Calculate a proportional command and display it for inspection. This exercise measures the proposed command in simulation. Try 15, 40 and 90 cm. The display should show 0, 30 and 75.
 
 ```appyscript
--- Smooth Proportional Wall-Approach Controller
+-- Display a proposed speed using a simulated distance reading
 when start
   let target = 25
-  show thinking
-end
-
-forever
   let err = distance - target
   if err > 5
     -- Clamp speed smoothly between 20% and 75%
     let raw_speed = err * 2
     let safe_speed = max of 20 and min of raw_speed and 75
     let cmd = round safe_speed
-    move forward at 50%
-    show happy
+    show number cmd
   else
-    stop
-    show calm
-    say "Target distance reached!"
+    show number 0
   end
-  wait 50ms
 end
 ```
+
+Save the example as `wall_follower.appy` in your AppyScript checkout.
+
+```bash
+node dist/cli.js simulate wall_follower.appy --sensor-distance=15
+node dist/cli.js simulate wall_follower.appy --sensor-distance=40
+node dist/cli.js simulate wall_follower.appy --sensor-distance=90
+```
+
+**Bug hunt** — Change the upper limit to 65 and predict which result changes. Run all three cases to check your prediction.
+
+**Mini-quiz** — Which event in the trace shows the proposed speed? Check whether any movement events appear.
 
 ---
 
@@ -53,8 +57,8 @@ end
 At Badge 5, students inspect the exact generated code using `--source-map` to bridge cleanly into professional Python & C++ engineering:
 
 ```bash
-appyscript compile wall_follower.appy --target esp32 --source-map
-appyscript compile wall_follower.appy --target arduino --strict
+node dist/cli.js compile wall_follower.appy --target esp32 --source-map
+node dist/cli.js compile wall_follower.appy --target arduino --strict
 ```
 
 | AppyScript Concept | ESP32 MicroPython Runtime | ROS 2 Equivalent |
@@ -71,7 +75,7 @@ AppyScript ships with a built-in **Model Context Protocol (MCP) Server** (`src/m
 
 ```bash
 # Start the AppyScript MCP Server for Claude, Gemini, or FreeHand agents:
-npx appyscript --mcp
+node dist/cli.js --mcp
 ```
 
 Students learn **Agentic Robotics Safety**:
@@ -81,9 +85,9 @@ Students learn **Agentic Robotics Safety**:
 ---
 
 ## 4. 🏅 Badge 5 Capstone Project — *AI-Guided Autonomous Rover*
-1. Connect an AI coding agent (Claude / Gemini / GeniForge FreeHand harness) to `appyscript --mcp`.
-2. Prompt the agent to generate and verify a proportional wall-following + obstacle-avoiding rover.
-3. Inspect the generated MicroPython & source map, flash to real ESP32 hardware, and log sensor distance over USB Serial.
+1. Connect an MCP client to the AppyScript server with `node dist/cli.js --mcp`.
+2. Ask the agent to validate the example and simulate all three distances. Compare the predicted command with the display.
+3. Inspect the generated MicroPython and source map. Explain what further evidence would be needed to run a feedback controller on a supervised rover.
 
 ---
 

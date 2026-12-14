@@ -1,3 +1,4 @@
+import { UnsupportedTargetFeature } from '../codegen/unsupported-target-feature'
 // AppyScript → CircuitPython (Adafruit Circuit Playground Bluefruit) — v5
 
 import type { Program, Block, Statement, Trigger, SensorName, FaceExpression } from '../ast'
@@ -65,6 +66,9 @@ class Gen extends BaseCodegen {
 
   private stmt(s: Statement) {
     const l=s.loc?.line
+    if (['turn', 'servo', 'gpio_write', 'remember', 'save', 'load'].includes(s.kind) || ['move', 'stop', 'stop_all', 'send'].includes(s.kind)) {
+      throw new UnsupportedTargetFeature(s.kind, l)
+    }
     switch(s.kind) {
       case 'move':       this.emit(`# move ${s.direction} at ${s.speed??50}% — connect motor driver`,l); break
       case 'turn':       this.emit(`# turn ${s.direction} ${s.degrees}°`,l); break

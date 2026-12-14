@@ -901,7 +901,7 @@ end`
     assert.ok(result.ok, result.errors.map(e=>e.message).join(', '))
   })
 
-  it('all examples still compile on all targets', async () => {
+  it('examples either compile or report target limitations', async () => {
     const fs = await import('node:fs')
     const path = await import('node:path')
     const targets = ['esp32','arduino','pico','microbit']
@@ -912,7 +912,7 @@ end`
       for (const target of targets) {
         const r = compile(src, target)
         // Skip hardware-specific sensor errors — just check for parse/semantic errors
-        const blocking = r.errors.filter(e => !['E023'].includes(e.code))
+        const blocking = r.errors.filter(e => !['E023', 'E032'].includes(e.code))
         assert.equal(blocking.length, 0,
           `${file} on ${target}: ${blocking.map(e=>e.message).join(', ')}`)
       }
@@ -982,5 +982,35 @@ describe('AppyScript v2.5 fixes & hardware upgrades', () => {
     assert.equal(parsed.conditionals.length, 1)
     assert.equal(parsed.conditionals[0].then[0].params.on, true)
     assert.equal(parsed.conditionals[0].else[0].params.on, false)
+  })
+})
+
+describe('Academy regressions', () => {
+  it('fires a timer only when virtual polling crosses its interval', () => {
+    const ast = parse(tokenize('when timer 150ms\n  say "Timer"\nend'))
+    const result = new Simulator({ maxTicks: 7 }).run(ast)
+    assert.deepEqual(result.events.map(event => event.tick), [3, 6])
+  })
+  it('rejects unsupported turns with a source diagnostic', () => {
+    for (const target of ['microbit', 'circuitpython']) {
+      const result = compile('when start\n  turn right 90°\nend', target)
+      assert.equal(result.ok, false)
+      assert.equal(result.errors[0].code, 'E032')
+      assert.equal(result.errors[0].span?.line, 2)
+    }
+  })
+
+  it('fails strict compilation on warnings', () => {
+    const result = compile('forever\n  move forward at 50%\nend', 'esp32', { strict: true })
+    assert.equal(result.ok, false)
+    assert.ok(result.warnings.length)
+  })
+
+  it('runs one press and keeps stop all latched for the run', () => {
+    const ast = parse(tokenize('when button_a pressed\n  say "Pressed"\n  stop all\n  move forward at 20%\nend'))
+    const result = new Simulator({ buttons: { a: true }, maxTicks: 5 }).run(ast)
+    assert.equal(result.success, true)
+    assert.deepEqual(result.events.map(event => event.type), ['say', 'stop'])
+    assert.equal(result.finalState.moving, false)
   })
 })

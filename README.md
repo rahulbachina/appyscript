@@ -39,13 +39,17 @@ Start from your very first blinking robot and level up through **6 collectible B
 
 ## Quick start
 
+Build from source with Git and Node.js 20 or later.
+
 ```bash
-npm install appyscript
-npx appyscript compile guard_robot.appy --target esp32
-npx appyscript simulate guard_robot.appy --sensor-distance=20
+git clone https://github.com/rahulbachina/appyscript.git
+cd appyscript
+npm ci
+npm run build
+node dist/cli.js simulate examples/guard_robot.appy --sensor-distance=20
 ```
 
-Or use the **TypeScript/Node.js API**:
+To use the TypeScript/Node.js API in another project, run `npm pack` from the built checkout and install the resulting archive into that project.
 
 ```typescript
 import { compile, simulate } from 'appyscript'
@@ -297,14 +301,14 @@ Any AI agent — Claude, GPT, Gemini — can generate AppyScript using the built
 npm run mcp
 ```
 
-Add to `claude_desktop_config.json`:
+For a client that accepts this configuration, replace the example path with the absolute path to your built CLI.
 
 ```json
 {
   "mcpServers": {
     "appyscript": {
-      "command": "npx",
-      "args": ["appyscript", "--mcp"]
+      "command": "node",
+      "args": ["/path/to/appyscript/dist/cli.js", "--mcp"]
     }
   }
 }

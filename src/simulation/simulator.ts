@@ -33,16 +33,20 @@ export interface SimulationOptions {
 }
 
 const ms = (d: Duration) => d.unit==='ms'?d.value: d.unit==='s'?d.value*1000:d.value*60000
+const POLL_INTERVAL_MS = 50
 
 export class Simulator {
   private state!: RobotState
   private events: SimEvent[] = []
   private trace: TraceEntry[] = []
   private tick = 0
+  private stopped = false
+  private statementsRun = 0
+  private callDepth = 0
   private opts: SimulationOptions
   private max: number
 
-  constructor(opts: SimulationOptions = {}) { this.opts=opts; this.max=opts.maxTicks??1000 }
+  constructor(opts: SimulationOptions = {}) { this.opts=opts; this.max=Math.min(1000, Math.max(1, Math.trunc(opts.maxTicks || 50))) }
 
   run(program: Program): SimulationResult {
     this.state = {
@@ -52,7 +56,7 @@ export class Simulator {
       sensors:{distance:100,light:50,temperature:20,touch:0,acceleration:0},
       servos:{gripper:60}, outputs:{},
     }
-    this.events=[]; this.trace=[]; this.tick=0
+    this.events=[]; this.trace=[]; this.tick=0; this.stopped=false; this.statementsRun=0; this.callDepth=0
     if (this.opts.sensors) for (const [k,v] of Object.entries(this.opts.sensors)) this.state.sensors[k as SensorName]=v as number
 
     try {
@@ -78,19 +82,33 @@ export class Simulator {
 
   private evalTrigger(t: any): boolean {
     switch(t.kind) {
-      case 'button_a': return this.opts.buttons?.a??false
-      case 'button_b': return this.opts.buttons?.b??false
-      case 'shaken':   return (this.opts.triggerEvents??[]).includes('shaken')
-      case 'tilted':   return (this.opts.triggerEvents??[]).includes('tilted')
-      case 'received': return (this.opts.triggerEvents??[]).includes('received')
-      case 'timer':    return true
+      case 'button_a': return this.tick===1 && (this.opts.buttons?.a??false)
+      case 'button_b': return this.tick===1 && (this.opts.buttons?.b??false)
+      case 'shaken':   return this.tick===1 && (this.opts.triggerEvents??[]).includes('shaken')
+      case 'tilted':   return this.tick===1 && (this.opts.triggerEvents??[]).includes('tilted')
+      case 'received': return this.tick===1 && (this.opts.triggerEvents??[]).includes('received')
+      case 'timer': {
+        const interval = ms(t.interval)
+        const elapsed = this.tick * POLL_INTERVAL_MS
+        return interval > 0 && Math.floor(elapsed / interval) > Math.floor((elapsed - POLL_INTERVAL_MS) / interval)
+      }
       case 'sensor':   return this.cmp(this.state.sensors[t.sensor as SensorName]??0, t.op, t.threshold)
       default: return false
     }
   }
 
   private run_stmts(ss: Statement[], defs: Map<string,Block>, ctx: string) {
-    for (const s of ss) this.run_stmt(s,defs,ctx)
+    this.callDepth++
+    try {
+      if (this.callDepth > 64) throw new Error('The program calls too many nested behaviors.')
+      for (const s of ss) {
+        if (this.stopped) break
+        if (++this.statementsRun > 10_000) throw new Error('The simulation reached its instruction limit.')
+        this.run_stmt(s,defs,ctx)
+      }
+    } finally {
+      this.callDepth--
+    }
   }
 
   private run_stmt(s: Statement, defs: Map<string,Block>, ctx: string) {
@@ -117,7 +135,7 @@ export class Simulator {
         this.state.outputs[s.target]=s.state
         this.ev('gpio',{target:s.target,state:s.state}); break }
       case 'stop':     this.state.moving=false; this.state.speed=0; this.ev('stop',{}); break
-      case 'stop_all': this.state.moving=false; this.state.speed=0; this.ev('stop',{all:true}); break
+      case 'stop_all': this.stopped=true; this.state.moving=false; this.state.speed=0; this.ev('stop',{all:true}); break
       case 'say': {    const text=String(this.val(s.text)); this.state.displayText=text; this.ev('say',{text}); break }
       case 'play':     this.ev('play',{sound:s.sound}); break
       case 'show':     this.state.expression=s.expression; this.ev('show',{expression:s.expression}); break

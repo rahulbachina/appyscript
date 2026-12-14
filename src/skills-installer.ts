@@ -14,40 +14,51 @@ import * as https from 'https'
 import * as fs from 'fs'
 import * as path from 'path'
 import * as os from 'os'
+import { createHash } from 'node:crypto'
 
 const SKILLS_REPO = 'rahulbachina/robotics-skills'
-const RAW_BASE = `https://raw.githubusercontent.com/${SKILLS_REPO}/main`
+const { revision, entries } = JSON.parse(fs.readFileSync(
+  path.join(__dirname, '..', 'skills-catalog.json'), 'utf8'
+)) as { revision: string; entries: CatalogEntry[] }
+const RAW_BASE = `https://raw.githubusercontent.com/${SKILLS_REPO}/${revision}`
 
 export type AgentTarget = 'claude' | 'cursor' | 'codex'
 
 export interface CatalogEntry {
   name: string
   cluster: string
-  path: string         // e.g. "skills/algorithms/pid-control/SKILL.md"
+  path: string
   description: string
+  sha256: string
 }
 
-// ── Fetch helpers ─────────────────────────────────────────────────────────────
-
-function fetchText(url: string): Promise<string> {
+function fetchSkill(entry: CatalogEntry): Promise<string> {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { 'User-Agent': 'appyscript-skills' } }, (res) => {
-      if (res.statusCode === 301 || res.statusCode === 302) {
-        return fetchText(res.headers.location!).then(resolve, reject)
+    const request = https.get(`${RAW_BASE}/${entry.path}`, { agent: false }, (response) => {
+      if (response.statusCode !== 200) {
+        response.resume()
+        reject(new Error(`HTTP ${response.statusCode} for ${entry.path}`))
+        return
       }
-      if (res.statusCode !== 200) {
-        return reject(new Error(`HTTP ${res.statusCode} for ${url}`))
-      }
-      let data = ''
-      res.on('data', (c) => (data += c))
-      res.on('end', () => resolve(data))
-    }).on('error', reject)
+      const chunks: Buffer[] = []
+      response.on('data', chunk => chunks.push(chunk))
+      response.on('error', reject)
+      response.on('end', () => {
+        const bytes = Buffer.concat(chunks)
+        if (createHash('sha256').update(bytes).digest('hex') !== entry.sha256) {
+          reject(new Error(`Integrity check failed for ${entry.path}`))
+          return
+        }
+        resolve(bytes.toString('utf8'))
+      })
+    })
+    request.setTimeout(10_000, () => request.destroy(new Error('Skill download timed out')))
+    request.on('error', reject)
   })
 }
 
 export async function fetchCatalog(): Promise<CatalogEntry[]> {
-  const raw = await fetchText(`${RAW_BASE}/catalog.json`)
-  return JSON.parse(raw) as CatalogEntry[]
+  return entries
 }
 
 // ── Install targets ───────────────────────────────────────────────────────────
@@ -85,26 +96,31 @@ export interface InstallResult {
   installedTo: string
 }
 
+function writeSkill(destination: string, content: string): void {
+  if (fs.existsSync(destination) && fs.readFileSync(destination, 'utf8') === content) return
+  fs.writeFileSync(destination, content, { encoding: 'utf8', flag: 'wx' })
+}
+
 export async function installSkill(
   entry: CatalogEntry,
   agent: AgentTarget,
   cwd = process.cwd(),
 ): Promise<InstallResult> {
-  const skillMd = await fetchText(`${RAW_BASE}/${entry.path}`)
+  const skillMd = await fetchSkill(entry)
 
   switch (agent) {
     case 'claude': {
       const dir = path.join(claudeSkillsDir(), entry.name)
       fs.mkdirSync(dir, { recursive: true })
       const dest = path.join(dir, 'SKILL.md')
-      fs.writeFileSync(dest, skillMd, 'utf8')
+      writeSkill(dest, skillMd)
       return { name: entry.name, installedTo: dest }
     }
     case 'cursor': {
       const dir = cursorRulesDir(cwd)
       fs.mkdirSync(dir, { recursive: true })
       const dest = path.join(dir, `${entry.name}.mdc`)
-      fs.writeFileSync(dest, toCursorRule(skillMd), 'utf8')
+      writeSkill(dest, toCursorRule(skillMd))
       return { name: entry.name, installedTo: dest }
     }
     case 'codex': {
@@ -112,7 +128,7 @@ export async function installSkill(
       const dir = path.join(cwd, 'skills', entry.cluster, entry.name)
       fs.mkdirSync(dir, { recursive: true })
       const dest = path.join(dir, 'SKILL.md')
-      fs.writeFileSync(dest, skillMd, 'utf8')
+      writeSkill(dest, skillMd)
 
       const agentsMd = path.join(cwd, 'AGENTS.md')
       const relPath = path.relative(cwd, dest).replace(/\\/g, '/')

@@ -13,8 +13,6 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import { compile, validate, explain, TARGETS, KEYWORDS, type Target } from '../compiler'
-import { tokenize } from '../lexer'
-import { parse } from '../parser'
 import { simulate } from '../simulation/simulator'
 import { formatDiagnostics } from '../diagnostics'
 import { HARDWARE_PROFILES } from '../plugins'
@@ -101,6 +99,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         type: 'object',
         properties: {
           source: { type: 'string', description: 'AppyScript source code to simulate' },
+          target: {
+            type: 'string',
+            enum: ['esp32', 'arduino', 'pico', 'microbit', 'circuitpython', 'home'],
+            description: 'Check program compatibility with this target before simulation. Defaults to esp32.',
+          },
           sensors: {
             type: 'object',
             description: 'Override sensor readings: { distance: 20, light: 80, temperature: 25 }',
@@ -242,14 +245,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const source = args?.source as string
 
         // First validate
-        const valResult = compile(source, 'esp32', { skipLint: true })
-        if (!valResult.ok) {
+        const target = (args?.target as string) ?? 'esp32'
+        const valResult = compile(source, target, { skipLint: true })
+        if (!valResult.ok || !valResult.ast) {
           return {
             content: [{
               type: 'text',
               text: JSON.stringify({
                 success: false,
-                error: 'Program has syntax errors — fix them before simulating',
+                error: 'Program failed validation for the requested target',
                 errors: valResult.errors.map(d => ({ message: d.message, line: d.span?.line })),
               }, null, 2),
             }],
@@ -257,9 +261,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           }
         }
 
-        const tokens = tokenize(source)
-        const ast    = parse(tokens)
-        const result = simulate(ast, {
+        const result = simulate(valResult.ast, {
           sensors:      (args?.sensors as any) ?? {},
           buttons:      (args?.buttons as any) ?? {},
           triggerEvents: (args?.triggerEvents as string[]) ?? [],
@@ -271,6 +273,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             type: 'text',
             text: JSON.stringify({
               success: result.success,
+              target,
               ticks:   result.ticks,
               error:   result.error ?? null,
               events:  result.events.map(e => ({
@@ -282,6 +285,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 position:    result.finalState.position,
                 expression:  result.finalState.expression,
                 displayText: result.finalState.displayText,
+                servos: result.finalState.servos,
+                outputs: result.finalState.outputs,
                 variables:   Object.fromEntries(result.finalState.variables),
               },
               executionTrace: result.executionTrace.slice(0, 20).map(t => ({

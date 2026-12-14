@@ -1,3 +1,4 @@
+import { UnsupportedTargetFeature } from '../codegen/unsupported-target-feature'
 // AppyScript → BBC micro:bit V2 MicroPython — v5
 
 import type { Program, Block, Statement, Trigger, SensorName } from '../ast'
@@ -61,6 +62,9 @@ class Gen extends BaseCodegen {
 
   private stmt(s: Statement) {
     const l=s.loc?.line
+    if (['turn', 'servo', 'gpio_write', 'remember', 'save', 'load'].includes(s.kind) || (s.kind === 'move' && s.direction !== 'forward')) {
+      throw new UnsupportedTargetFeature(s.kind, l)
+    }
     switch(s.kind) {
       case 'move': {
         const duty=Math.round((s.speed??50)*10.23)

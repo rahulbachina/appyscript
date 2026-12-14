@@ -77,7 +77,7 @@ end
 
 Test it in simulation with an object 20cm away:
 ```bash
-appyscript simulate guard.appy --sensor-distance=20
+node dist/cli.js simulate guard.appy --sensor-distance=20
 ```
 
 ---

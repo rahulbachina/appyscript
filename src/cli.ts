@@ -12,12 +12,10 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { compile, validate, explain, TARGETS, KEYWORDS } from './compiler'
 import { simulate } from './simulation/simulator'
-import { tokenize } from './lexer'
-import { parse } from './parser'
 import { skillsCommand } from './skills-installer'
 
 const args = process.argv.slice(2)
-const command = args[0]
+const command = args[0] === '--mcp' ? 'mcp' : args[0]
 
 function flag(name: string): boolean {
   return args.some(a => a === `--${name}`)
@@ -47,6 +45,10 @@ function printDivider() {
 }
 
 switch (command) {
+  case 'mcp':
+    void import('./mcp/server')
+    break
+
   case 'compile': {
     const file = args[1]
     if (!file) { console.error('Usage: appyscript compile <file> --target <target>'); process.exit(1) }
@@ -69,7 +71,12 @@ switch (command) {
     }
 
     if (result.ok && result.code) {
-      const outFile = file.replace(/\.appy$/, `.${target === 'arduino' ? 'ino' : 'py'}`)
+      if (!file.toLowerCase().endsWith('.appy')) {
+        console.error('Expected a .appy source filename.')
+        process.exit(1)
+      }
+      const extension = target === 'arduino' ? 'ino' : target === 'home' ? 'json' : 'py'
+      const outFile = file.replace(/\.appy$/i, `.${extension}`)
       fs.writeFileSync(outFile, result.code)
       console.log(`\n✔ Compiled → ${outFile}`)
       console.log(`  ${result.code.split('\n').length} lines of ${target === 'arduino' ? 'C++' : 'MicroPython'}`)
@@ -138,10 +145,13 @@ switch (command) {
       if (val !== undefined) sensors[sName] = Number(val)
     }
 
-    const tokens = tokenize(source)
-    const ast = parse(tokens)
+    const compiled = compile(source, option('target') ?? 'esp32', { skipLint: true })
+    if (!compiled.ok || !compiled.ast) {
+      console.error(compiled.formattedDiagnostics ?? 'Invalid AppyScript program')
+      process.exit(1)
+    }
 
-    const result = simulate(ast, {
+    const result = simulate(compiled.ast, {
       sensors: sensors as any,
       buttons: { a: flag('button-a'), b: flag('button-b') },
       triggerEvents: [

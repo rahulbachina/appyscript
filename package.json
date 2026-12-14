@@ -57,7 +57,8 @@
     "examples",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "skills-catalog.json"
   ],
   "engines": {
     "node": ">=20.0.0"

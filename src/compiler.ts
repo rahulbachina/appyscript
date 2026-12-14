@@ -1,3 +1,4 @@
+import { UnsupportedTargetFeature } from './codegen/unsupported-target-feature'
 // AppyScript Compiler — v2
 // Full pipeline: tokenize → parse → semantic analyse → lint → codegen
 // Returns rich diagnostics, source maps, and (on success) generated code.
@@ -137,7 +138,7 @@ export function compile(source: string, target: Target, options: CompileOptions 
   if (!options.skipLint) {
     const lintBag = new Linter().lint(ast)
     bag.merge(lintBag)
-    if (options.strict && bag.hasErrors) return makeResult(false, bag, source, ast)
+    if (options.strict && (bag.hasErrors || bag.warnings.length > 0)) return makeResult(false, bag, source, ast)
   }
 
   // Step 5: Code generation
@@ -159,7 +160,11 @@ export function compile(source: string, target: Target, options: CompileOptions 
   try {
     genResult = backend.generate(ast, profile)
   } catch (err) {
-    bag.error('E031', `Code generation failed: ${err}`)
+    if (err instanceof UnsupportedTargetFeature) {
+      bag.error('E032', err.message, err.line === undefined ? undefined : { line: err.line, col: 1 })
+    } else {
+      bag.error('E031', `Code generation failed: ${err}`)
+    }
     return makeResult(false, bag, source, ast)
   }
 

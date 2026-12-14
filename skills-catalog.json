@@ -1,0 +1,439 @@
+{
+  "revision": "e69d9828fbd549883913a871900fa7472f5f121a",
+  "entries": [
+    {
+      "name": "dc-motors-l298n",
+      "cluster": "actuators",
+      "path": "skills/actuators/dc-motors-l298n/SKILL.md",
+      "description": "Use when driving brushed DC motors with an L298N dual H-bridge module (the red board with the big heatsink). Covers the voltage-drop trap that makes motors crawl, the 5V-EN jumper rules that brick boards, IN1/IN2/ENA truth tables, PWM frequency selection, stall-current sizing, and correct MicroPython/Arduino code patterns.",
+      "sha256": "13ce40dacab88e24b2b0471f9812f6596ca6355a015b9e7fe9b1024a2fa7a88d"
+    },
+    {
+      "name": "servos",
+      "cluster": "actuators",
+      "path": "skills/actuators/servos/SKILL.md",
+      "description": "Use when controlling hobby servos (SG90, MG90S, MG996R, DS3218) or continuous-rotation servos from Arduino, ESP32, Pico, or any MCU. Covers 50Hz PWM timing, real pulse ranges (500-2400µs, not 1000-2000), power architecture that prevents jitter and brownouts, current spike handling, detach strategies, and multi-servo control.",
+      "sha256": "44c2a3d5f43e53e280e957b27405df50281f6468954c75e5da9ab3d1f6952620"
+    },
+    {
+      "name": "steppers-buzzers",
+      "cluster": "actuators",
+      "path": "skills/actuators/steppers-buzzers/SKILL.md",
+      "description": "\"Use when driving a 28BYJ-48 stepper via ULN2003, or generating sound from passive/active buzzers on Arduino, ESP32, or Raspberry Pi Pico. Provides exact half-step sequences, step math (2048 steps/rev), RPM/torque limits, holding-current thermal data, coil de-energizing, passive-vs-active buzzer identification, tone() timer conflicts, MicroPython PWM beep patterns, and RTTTL melody playback.\"",
+      "sha256": "833c2e80a912823ced13743d999f1a0ef5d49e26d77a4610e2861acb74bc2abc"
+    },
+    {
+      "name": "edge-inference",
+      "cluster": "ai-ml",
+      "path": "skills/ai-ml/edge-inference/SKILL.md",
+      "description": "Use when deploying ML inference on embedded robotics hardware — Jetson Orin Nano, Google Coral, or Raspberry Pi with accelerators. Provides platform selection criteria, TensorRT ONNX→engine conversion with FP16/INT8 calibration, quantization accuracy tradeoffs, latency vs batching math, thermal throttling mitigation, and inference watchdog patterns for production robots.",
+      "sha256": "ae0a6dee7288f7df473592c42b8e04b04db043e83434234450ba44621b5fea2e"
+    },
+    {
+      "name": "reinforcement-learning-robots",
+      "cluster": "ai-ml",
+      "path": "skills/ai-ml/reinforcement-learning-robots/SKILL.md",
+      "description": "Use when training RL policies for robots (locomotion, manipulation, navigation), debugging reward hacking or sim-to-real transfer failures, choosing between scripted and learned control, or setting up Isaac Gym/Lab massively-parallel training. Provides PPO configuration, reward shaping patterns, domain randomization ranges, and safe-RL constraints that work on real hardware.",
+      "sha256": "00bfbd689390737caba96b887c2c95d215bba5c0e4c80a2e0e94f8640de7678d"
+    },
+    {
+      "name": "vla-foundation-models",
+      "cluster": "ai-ml",
+      "path": "skills/ai-ml/vla-foundation-models/SKILL.md",
+      "description": "\"Use when building, fine-tuning, deploying, or safety-wrapping Vision-Language-Action (VLA) models for robot manipulation — RT-2, OpenVLA, pi0, Octo, ACT, diffusion policies, ALOHA-style teleop data collection, action chunking, latency budgeting. Provides exact model specs, inference-rate math, working OpenVLA/ACT/pi0 deployment code, dataset formats (RLDS/LeRobot), the failure modes that ruin runs, and hard safety-wrapper patterns for learned policies.\"",
+      "sha256": "65917b9cf896c680a99128f06d679010c201f94a41b1ca1e40d473c32c5e5763"
+    },
+    {
+      "name": "voice-interaction",
+      "cluster": "ai-ml",
+      "path": "skills/ai-ml/voice-interaction/SKILL.md",
+      "description": "Use when building voice interfaces for robots — wake word detection, streaming ASR, on-device TTS, barge-in, mic arrays near motors, or voice command pipelines. Provides expert knowledge on edge speech stacks (Porcupine/openWakeWord, faster-whisper, Piper), acoustic noise mitigation on mobile platforms, and safety-critical intent design where voice must never directly trigger motion.",
+      "sha256": "578a2a60bb2f1e48f0fbd1e58912c58d440757e5860d3171042ef7cf270dae81"
+    },
+    {
+      "name": "differential-drive",
+      "cluster": "algorithms",
+      "path": "skills/algorithms/differential-drive/SKILL.md",
+      "description": "Use when writing code for a two-wheeled robot (differential drive) — driving straight, turning, odometry, or velocity control. Provides exact kinematics (v_l/v_r to linear/angular velocity and back), turning-radius math, encoder odometry with slip-aware error budgets, motor deadband compensation (~20% PWM), gyro-assisted straight-line driving, point turns vs arc turns, and working MicroPython, Arduino C++, and ROS 2 code patterns.",
+      "sha256": "cc5f11ba12513715e1f48e1bcce42466a62eddaadaa714dc89dd969df42483bf"
+    },
+    {
+      "name": "obstacle-state-machines",
+      "cluster": "algorithms",
+      "path": "skills/algorithms/obstacle-state-machines/SKILL.md",
+      "description": "\"Use when writing obstacle-avoidance, wall-following, or maze-navigation code for wheeled robots with ultrasonic/IR sensors. Provides finite-state-machine architecture (enum states, transition tables, non-blocking millis()/asyncio patterns), single-sensor wall following with P-control, Bug-0/1/2 algorithms, ultrasonic failure modes on soft/angled surfaces, and the delay()-kills-responsiveness fix.\"",
+      "sha256": "8c7fe1866e49c8f6c9ad32e44c28482efa50c3ffcb6ea6950d79af540da61e01"
+    },
+    {
+      "name": "pid-control",
+      "cluster": "algorithms",
+      "path": "skills/algorithms/pid-control/SKILL.md",
+      "description": "Use when implementing or tuning PID control loops on robots — motor speed control, line followers, balance bots, heading hold, position control. Provides exact tuning procedures (P-only first, oscillate-then-halve), anti-windup integral clamping, derivative-on-measurement to eliminate setpoint kick, weighted-sensor line-follower PID, fixed sample-time enforcement, and integer-math PID for 8-bit AVR. Working code in MicroPython, Arduino C++, and Python/ROS2.",
+      "sha256": "52cfd943a0eacd38bd005515a65803d2ca10c47bc8b1ba3724792723c3fa010c"
+    },
+    {
+      "name": "appyscript-language",
+      "cluster": "appyscript",
+      "path": "skills/appyscript/appyscript-language/SKILL.md",
+      "description": "Use when writing, reviewing, or debugging AppyScript (.appy) programs for kids' robots, or when compiling AppyScript to ESP32/Arduino/Pico/micro:bit/CircuitPython. Provides the exact verified grammar (end-block syntax, when/forever/define, move/turn/say/show/wait, let/set/change, sensors), the constructs that FAIL validation despite appearing in docs, per-target sensor availability, generated-code shapes, CLI/MCP validation workflow, and 10 known-valid example programs.",
+      "sha256": "7d445865ebcff7373b6376e7fba30ca433278c98d0b2810eaf2144d8e288c74c"
+    },
+    {
+      "name": "behavior-trees",
+      "cluster": "behavior",
+      "path": "skills/behavior/behavior-trees/SKILL.md",
+      "description": "Use when designing robot task logic, mission sequencing, or replacing a finite state machine that has become unmaintainable. Provides expert knowledge of behavior trees: node semantics (sequence/fallback/parallel/decorators), tick-based execution, BehaviorTree.CPP v4 and py_trees/py_trees_ros patterns, blackboard data flow, ROS2 action integration, interruptibility/reactivity design, and the antipatterns (blocking ticks, conditions with side effects, blackboard abuse) that break BTs in production.",
+      "sha256": "f1a8f637595118c7ab38d4bcdb2e32ff39c4245d2fbb6e21f652d5fc977053b2"
+    },
+    {
+      "name": "state-machines-pro",
+      "cluster": "behavior",
+      "path": "skills/behavior/state-machines-pro/SKILL.md",
+      "description": "Use when designing, implementing, or debugging robot behavior coordination with finite state machines — task sequencing, mission executives, mode managers, error recovery flows, or when choosing between SMACH/yasmin/hand-rolled FSMs in ROS2. Provides production patterns for hierarchical FSMs, entry/exit actions, transition guards, event-driven vs polled execution, explicit error-state modeling, state timeouts, and state-history logging.",
+      "sha256": "68e4d32e45aa87811001c93a3a40c98264ddbd647636c0a0625da5533078bbfe"
+    },
+    {
+      "name": "task-planning",
+      "cluster": "behavior",
+      "path": "skills/behavior/task-planning/SKILL.md",
+      "description": "Use when building task-level autonomy for robots — multi-step missions, task queues, mission interruption/resumption, charging-aware planning, prioritized scheduling, or multi-robot task allocation. Provides PDDL planning concepts, persistent task queue architectures, return-to-dock hysteresis math, auction-based allocation algorithms, and the failure modes that strand robots in the field.",
+      "sha256": "1367a3183a0455ea371668edc429f43daa8247a5d1a1a31d6b6181a4586796d3"
+    },
+    {
+      "name": "arduino-avr",
+      "cluster": "chips",
+      "path": "skills/chips/arduino-avr/SKILL.md",
+      "description": "\"Use when writing or debugging code for Arduino Uno, Nano, Pro Mini, or any ATmega328P/ATmega168 board. Provides expert AVR knowledge: 2KB SRAM discipline (F()/PROGMEM), Timer0/1/2 conflict map (Servo vs tone() vs PWM pins 9/10/3/11), external interrupts (pins 2/3 only) vs pin-change interrupts, 5V↔3.3V level shifting for I2C/SPI/UART peripherals, millis() rollover-safe timing, bootloader vs ISP programming, exact electrical limits, and the standard mistakes that brick first attempts.\"",
+      "sha256": "dc4a21773e68195c35aca6479175a9300eb3168dcf849f8ec7fc81bbed607f6a"
+    },
+    {
+      "name": "esp32",
+      "cluster": "chips",
+      "path": "skills/chips/esp32/SKILL.md",
+      "description": "\"Use when writing firmware, wiring plans, or debugging for ESP32 / ESP32-S3 boards (DevKitC, S3-DevKitC-1, WROOM/WROVER modules). Provides exact GPIO/strapping-pin rules, ADC calibration and attenuation tables, LEDC PWM register limits, deep-sleep current budgets, brownout-with-motors wiring, esptool flashing recipes, and PSRAM configuration — so generated hardware code is correct on the first flash.\"",
+      "sha256": "183e36a90295feb0cea8446d442359bad361bffbbd2c0453df3d24e09b1d0fa9"
+    },
+    {
+      "name": "m5stack",
+      "cluster": "chips",
+      "path": "skills/chips/m5stack/SKILL.md",
+      "description": "\"Use when writing firmware for M5Stack CoreS3 / CoreS3 SE (ESP32-S3 dev kit with screen) — Grove port wiring, M5 MicroPython/UIFlow2 APIs, Arduino M5Unified, AXP2101 power chip gotchas, and the M5 Unit ecosystem. Provides exact pin maps, I2C addresses, power rails, working code patterns, and debugging checklists so hardware code works first try.\"",
+      "sha256": "da50cc48fb564eee333bf8b413841098efb6832b43bdff46dcccf2ecc41c5183"
+    },
+    {
+      "name": "microbit",
+      "cluster": "chips",
+      "path": "skills/chips/microbit/SKILL.md",
+      "description": "Use when writing code or wiring designs for the BBC micro:bit (V1 or V2) — edge connector projects, motor drivers, sensors, radio, or breakout boards. Provides V1/V2 hardware differences, full edge-connector pinout, LED-matrix pin conflicts, power budget limits, radio group behaviour, and MicroPython vs MakeCode tradeoffs.",
+      "sha256": "4c2c23acdab692445d8c560ceaec36c1392b6b3dac40deb4d0c51e8b0b351a62"
+    },
+    {
+      "name": "raspberry-pi-pico",
+      "cluster": "chips",
+      "path": "skills/chips/raspberry-pi-pico/SKILL.md",
+      "description": "Use when writing firmware for Raspberry Pi Pico, Pico W, Pico 2, or any RP2040/RP2350 board. Covers PIO state machines for precise timing, dual-core programming with _thread, ADC quirks (internal temp sensor, VSYS divider), the GP25 LED vs Pico W WiFi-chip LED trap, UF2 flashing, and 3.3V-only GPIO constraints.",
+      "sha256": "f3b0e9fd37fa79c3f329be0ff48f2f9152d4fa70cb2a1b9258320a17becc9bbc"
+    },
+    {
+      "name": "ble-mqtt-wifi",
+      "cluster": "comms",
+      "path": "skills/comms/ble-mqtt-wifi/SKILL.md",
+      "description": "\"Use when writing robot communication code: BLE GATT control links, MQTT fleet telemetry, WiFi connection management, or provisioning on ESP32/Pico W/Raspberry Pi. Provides exact UUIDs, MTU/timing numbers, QoS selection rules, LWT offline detection, reconnect state machines, captive portal provisioning, and BLE+WiFi coexistence constraints so generated code works first try.\"",
+      "sha256": "16666e8275947676be5c396be65fbf7a2e149ddf8b6baf3e0bf6e508091b9d98"
+    },
+    {
+      "name": "esp-now-radio",
+      "cluster": "comms",
+      "path": "skills/comms/esp-now-radio/SKILL.md",
+      "description": "Use when building peer-to-peer wireless links between ESP32/ESP8266 boards (ESP-NOW) or between micro:bits (radio module) — robot remote controls, sensor swarms, telemetry without a router. Provides exact pairing/channel rules, payload limits, callback patterns, and the failure modes that silently break links.",
+      "sha256": "d273ba2e1f1179851f1159b87f44e2ebfc2edf2731e7fd30e47a482412f9139b"
+    },
+    {
+      "name": "advanced-pid-mpc",
+      "cluster": "control",
+      "path": "skills/control/advanced-pid-mpc/SKILL.md",
+      "description": "Use when designing or tuning control loops beyond a single PID — cascade (current/velocity/position) architectures, feedforward (gravity, Stribeck friction), gain scheduling, LQR, and Model Predictive Control. Provides bandwidth-separation rules, discretization-correct implementations, worked cartpole LQR example, exact starting gains, and the failure modes that destroy actuators on real hardware.",
+      "sha256": "1f5f67a3604a05eebb6844858c7148de60dcc6eab7124f6e94bc183cca605082"
+    },
+    {
+      "name": "balance-locomotion",
+      "cluster": "control",
+      "path": "skills/control/balance-locomotion/SKILL.md",
+      "description": "Use when building or debugging self-balancing robots (two-wheel balancers, Segway-style platforms) or balance-aware legged locomotion (ZMP-based walking). Provides the inverted pendulum math, a complete IMU→filter→PID→motor recipe with exact starting gains, deadband/backlash compensation, ZMP fundamentals, steering mixing, and the diagnosis tree for oscillation and drift on real hardware.",
+      "sha256": "2905cf8a9d5994e18949ee68eddb3d8c38db2f605f9ae6e219404fb3fe3f437d"
+    },
+    {
+      "name": "dynamics-force",
+      "cluster": "control",
+      "path": "skills/control/dynamics-force/SKILL.md",
+      "description": "Use when a robot arm moves fast, interacts with the environment (contact, insertion, polishing, human contact), or position control alone is failing — torque ripple, overshoot at speed, crashes on contact. Provides rigid-body dynamics, torque vs position control, impedance/admittance control design with starting gains, F/T sensor integration, and current-based collision detection.",
+      "sha256": "88941c525e4904c79f7162129d8672b82f1eb7dab428600f8c913299a660b169"
+    },
+    {
+      "name": "inverse-kinematics",
+      "cluster": "control",
+      "path": "skills/control/inverse-kinematics/SKILL.md",
+      "description": "Use when solving robot arm inverse kinematics — choosing between geometric/analytical and numerical solvers, handling singularities, joint limits, redundancy, or selecting between IKFast, KDL, and trac-ik. Provides DH parameter methodology, Jacobian-based IK math with damped least squares, workspace analysis, and production-grade failure-mode handling.",
+      "sha256": "25864a9a45c59a85ac5f9fcc279500ec9c06eab65d0e8bc90a0fe8d714e26910"
+    },
+    {
+      "name": "motor-control-foc",
+      "cluster": "control",
+      "path": "skills/control/motor-control-foc/SKILL.md",
+      "description": "Use when selecting, wiring, tuning, or debugging motor drives for robots — BLDC/stepper/DC selection, field-oriented control (FOC), ODrive/VESC/moteus/SimpleFOC controllers, encoder integration (incremental/absolute/magnetic), current limits, thermal management, and regenerative braking. Provides the math, exact starting parameters, and the production failure modes that destroy hardware.",
+      "sha256": "5e4321f30d15cb8fe660f60a54264a9305f67e14fd6d260ee5755d8c9977dc17"
+    },
+    {
+      "name": "fault-detection-recovery",
+      "cluster": "diagnostics",
+      "path": "skills/diagnostics/fault-detection-recovery/SKILL.md",
+      "description": "\"Use when a robot must detect, classify, and recover from faults — sensor dropouts, actuator stalls, software hangs, comms loss — or when designing watchdogs, heartbeats, plausibility checks, degraded modes, or chaos tests. Provides fault taxonomy, detection patterns (heartbeat/plausibility/residual), fault→response matrices, auto-recovery vs escalation logic, and working MicroPython, Arduino C++, and ROS 2 code.\"",
+      "sha256": "04c95e8e34c36dd261754b48d39c15e2dcdbb59d005d812ac172a8114eef9147"
+    },
+    {
+      "name": "hil-testing",
+      "cluster": "diagnostics",
+      "path": "skills/diagnostics/hil-testing/SKILL.md",
+      "description": "\"Use when testing robot software before or during hardware deployment — unit tests with mocked HALs, headless simulation in CI, hardware-in-the-loop (HIL) rigs, clamped-motor bench tests, field test protocols, or scenario regression suites. Provides the full robot test pyramid: mock HAL design patterns (MicroPython + C++ + ROS2), HIL rig wiring and timing budgets, bench-test safety procedures, envelope-expansion field checklists, and the failure modes that only appear on real hardware.\"",
+      "sha256": "5f04e0885a76ab986cfdd2da927b338b108aeffa6adb667b4fd33dd54862720e"
+    },
+    {
+      "name": "telemetry-logging",
+      "cluster": "diagnostics",
+      "path": "skills/diagnostics/telemetry-logging/SKILL.md",
+      "description": "\"Use when implementing robot telemetry, structured logging, flight-recorder/black-box capture, MCAP/rosbag recording, Foxglove/PlotJuggler visualization, or fleet telemetry uplinks over MQTT. Provides exact logging-level discipline, ring-buffer fault capture patterns, rosbag2/MCAP record strategies with QoS and storage budgets, sim-vs-wall clock correlation, and bandwidth-budgeted MQTT downsampling code for MicroPython, Arduino C++, and ROS 2 Python.\"",
+      "sha256": "04bdf8dc16f4a53780288244d287af7b026fe8c2c0522275d151dcdb840d2be1"
+    },
+    {
+      "name": "led-matrix-lcd",
+      "cluster": "displays",
+      "path": "skills/displays/led-matrix-lcd/SKILL.md",
+      "description": "Use when wiring or coding MAX7219 LED matrix chains, WS2812B/NeoPixel addressable strips, or 16x2/20x4 character LCDs with PCF8574 I2C backpacks on Arduino, ESP32, Raspberry Pi Pico, or Raspberry Pi. Provides exact wiring tables, voltage/level-shifting rules, current budgets, timing constraints, working MicroPython/Arduino/Python code patterns, and debugging checklists for displays that show nothing, garbage, or wrong colors.",
+      "sha256": "0aae445ad5478e78cb6dcb8b433299b8dc9eb882ddf2721322c3091c500f2abf"
+    },
+    {
+      "name": "oled-ssd1306",
+      "cluster": "displays",
+      "path": "skills/displays/oled-ssd1306/SKILL.md",
+      "description": "Use when wiring or coding an SSD1306 128x64/128x32 OLED over I2C (or SPI) on ESP32, Pico, or Arduino. Covers the 0x3C address trap, the 1KB framebuffer RAM cost, MicroPython ssd1306 lib quirks, Adafruit GFX/SSD1306 on Arduino, drawing robot faces with primitives, real refresh-rate limits, burn-in avoidance, and the I2C debugging checklist.",
+      "sha256": "25929ef77729bcf8af79b42576ba6c5288817b673af209fb9869c030d6b978a4"
+    },
+    {
+      "name": "can-bus-industrial",
+      "cluster": "hardware-pro",
+      "path": "skills/hardware-pro/can-bus-industrial/SKILL.md",
+      "description": "Use when wiring, configuring, or debugging CAN bus on robots — actuator networks (ODrive, moteus, T-motor), SocketCAN on Linux, CANopen vs raw CAN, CAN-FD, DBC decoding, bitrate/cable-length limits, and termination failures. Provides field-proven setup values, decoding patterns, and the debugging methodology for bus-off, error frames, and intermittent dropouts.",
+      "sha256": "02495d63907487143812b0cba6213de28b518e4ee6e8778e96106dd6623a4596"
+    },
+    {
+      "name": "power-systems-pro",
+      "cluster": "hardware-pro",
+      "path": "skills/hardware-pro/power-systems-pro/SKILL.md",
+      "description": "Use when designing or debugging robot power systems — Li-ion battery pack design, BMS selection, precharge/inrush limiting, emergency stop power paths, power sequencing, DC-DC converter sizing, or grounding/noise problems. Provides professional-grade pack architecture math, protection circuit design, safety-rated E-stop topology, derating rules, and the grounding discipline that prevents motor noise from corrupting logic and sensors.",
+      "sha256": "f458151afa3bd208de43a75c050c5938cded4e5f9e2e14d0e9df3a04acd7ccd0"
+    },
+    {
+      "name": "rtos-realtime",
+      "cluster": "hardware-pro",
+      "path": "skills/hardware-pro/rtos-realtime/SKILL.md",
+      "description": "Use when writing or reviewing real-time firmware for robots — FreeRTOS task architecture, control-loop scheduling, ISR design, priority inversion, jitter measurement, PREEMPT_RT Linux tuning, or RT/non-RT communication. Provides expert knowledge on priority assignment, mutex protocols, lockless queues, and why deadline misses kill robots in production.",
+      "sha256": "79fb5c84fb0b29610ed0b52c03b089e1ef64c760947d051dd923838fe9a11d76"
+    },
+    {
+      "name": "robot-project-architecture",
+      "cluster": "meta",
+      "path": "skills/meta/robot-project-architecture/SKILL.md",
+      "description": "\"Use when starting any robot codebase, restructuring a messy robot project, or reviewing robot code organization. Provides the HAL (Hardware Abstraction Layer) pattern, pin/threshold constant conventions, behavior-vs-driver separation, simulation-first development, mock-sensor testing harnesses, and the wiring-photo README standard — for MicroPython, Arduino C++, and ROS 2 Python projects.\"",
+      "sha256": "e79d7c6b82f2712ed0e8c667994a4f272cd03267f3dfea4fd53669b5f7c1adc5"
+    },
+    {
+      "name": "motion-control",
+      "cluster": "navigation",
+      "path": "skills/navigation/motion-control/SKILL.md",
+      "description": "Use when implementing or tuning local motion control for mobile robots - DWA/TEB local planners, pure pursuit path tracking, trajectory scoring, recovery behaviors, velocity smoothing, or collision checking. Provides parameter-level tuning knowledge, the math behind each controller, and the failure modes that cause robots to oscillate, stall, or collide in production.",
+      "sha256": "ab469891cca09e401f1e32e05a735e08682300d0454d83d59f6323319f52ad38"
+    },
+    {
+      "name": "nav2-stack",
+      "cluster": "navigation",
+      "path": "skills/navigation/nav2-stack/SKILL.md",
+      "description": "Use when configuring, customizing, or debugging the ROS2 Nav2 navigation stack — bringup, behavior trees, planner/controller servers, costmap layers, keepout/speed zones, waypoint following, or diagnosing failures like a broken TF tree, stale costmaps, or a robot spinning in place. Provides full-stack Nav2 anatomy, lifecycle ordering, BT XML patterns, and production-tested parameter values.",
+      "sha256": "626d4980806d44226a45bfc60506751cec030f0aa37a1907de2dd713158cf1ce"
+    },
+    {
+      "name": "outdoor-gps",
+      "cluster": "navigation",
+      "path": "skills/navigation/outdoor-gps/SKILL.md",
+      "description": "Use when building outdoor robot navigation with GPS/GNSS — choosing receivers, setting up RTK/NTRIP corrections, fusing GPS with IMU and wheel odometry, handling dropouts, implementing geofences, or debugging heading/position errors. Provides accuracy budgets, UTM vs lat/lon code patterns, robot_localization configuration, point-in-polygon geofencing with hysteresis, and compass calibration procedures near motors.",
+      "sha256": "cc8d33e7afca36be8f74f3e3dd612254016495e410116256d2d7bd0f4e423b4f"
+    },
+    {
+      "name": "path-planning",
+      "cluster": "navigation",
+      "path": "skills/navigation/path-planning/SKILL.md",
+      "description": "Use when implementing or debugging robot path planning — A*/Dijkstra/D* Lite on occupancy grids, RRT/RRT* for high-DOF spaces, costmap inflation, global/local planner architecture, path smoothing, or planning frequency budgets. Provides the math, parameter starting values, and failure modes for production-grade planners.",
+      "sha256": "7220c1ebf1fd466e26071e8dbf7b1d03f913e0fc53658697cd395b96c60b887b"
+    },
+    {
+      "name": "camera-vision",
+      "cluster": "perception",
+      "path": "skills/perception/camera-vision/SKILL.md",
+      "description": "Use when building robot vision pipelines — camera calibration, undistortion, color tracking under varying light, AprilTag/ArUco pose estimation, stereo depth, shutter/exposure selection for moving robots, and embedded OpenCV optimization. Provides the math, exact parameters, and failure modes needed to ship vision that works on real hardware.",
+      "sha256": "fb2d80dc31bc2b2fb2c9962c6c443bbc4735c9baaa18adb770afc1abe659ba65"
+    },
+    {
+      "name": "depth-cameras",
+      "cluster": "perception",
+      "path": "skills/perception/depth-cameras/SKILL.md",
+      "description": "Use when integrating, configuring, or debugging depth cameras (Intel RealSense, Luxonis OAK-D, Azure Kinect, Orbbec) on a robot. Covers stereo/ToF/structured-light tradeoffs, depth-RGB alignment, point cloud generation, hole filling, minimum-range blind zones, multi-camera IR interference, and outdoor sunlight failure modes — with correct intrinsics math, ROS2 patterns, and production-validated parameter values.",
+      "sha256": "863c0f88d276b5ba9ea0b1eff65eef5acde21fae4d45e01764a2d19165377955"
+    },
+    {
+      "name": "lidar-fundamentals",
+      "cluster": "perception",
+      "path": "skills/perception/lidar-fundamentals/SKILL.md",
+      "description": "Use when working with 2D/3D lidar sensors — selecting hardware, parsing point clouds, correcting motion distortion, downsampling, removing ground planes, or clustering obstacles. Provides expert knowledge on lidar physics, point cloud processing pipelines (PCL/Open3D/ROS2), deskewing with IMU, RANSAC ground removal, Euclidean/DBSCAN clustering, sensor selection from hobby (RPLidar) to professional (Ouster/Hesai), and mounting/FOV planning.",
+      "sha256": "fbc2978e490882aa18f7331ef1a3136992f107935ff41347b71995819aebc51a"
+    },
+    {
+      "name": "object-detection-edge",
+      "cluster": "perception",
+      "path": "skills/perception/object-detection-edge/SKILL.md",
+      "description": "Use when deploying object detection on robot edge hardware (Jetson, Coral, Raspberry Pi) — selecting and training YOLO-family models, TensorRT/INT8 quantization, hitting fps/latency budgets, building custom datasets for robot viewpoints, adding multi-object tracking (SORT/ByteTrack), and estimating object distance from bounding boxes. Provides exact export/quantization workflows, parameter starting values, and the failure modes that break detection on real robots.",
+      "sha256": "eaf79b52b96cc342801e41151f0df7113d894a003dd1d92dad8827c62d24bc97"
+    },
+    {
+      "name": "sensor-fusion-kalman",
+      "cluster": "perception",
+      "path": "skills/perception/sensor-fusion-kalman/SKILL.md",
+      "description": "Use when fusing noisy sensors (IMU, GPS, wheel odometry, vision) into a state estimate, implementing or debugging a Kalman filter / EKF / UKF, tuning Q and R covariances, or configuring robot_localization in ROS2. Provides the math, worked examples, tuning methodology, and production failure modes.",
+      "sha256": "bcd81c60d7a24a02c5afd2f5606163ab5a30fed78cdbbeecdf235e4272070dd9"
+    },
+    {
+      "name": "slam",
+      "cluster": "perception",
+      "path": "skills/perception/slam/SKILL.md",
+      "description": "Use when building, tuning, or debugging SLAM and localization on mobile robots — occupancy grid mapping, AMCL particle filter localization, graph SLAM with slam_toolbox or Cartographer, visual SLAM (ORB-SLAM3) vs lidar SLAM selection, map saving/serving, loop closure tuning, and fixing corridor/featureless-environment failures.",
+      "sha256": "6f15200f519eeb247caf4daeecb6fb524d73445b3bbaa6813e76288a1ecb6334"
+    },
+    {
+      "name": "firmware-deployment",
+      "cluster": "product",
+      "path": "skills/product/firmware-deployment/SKILL.md",
+      "description": "\"Use when flashing, updating, or recovering firmware on classroom robots (ESP32, RP2040/Pico, AVR/Arduino) — covers mpremote/esptool/avrdude/UF2 tooling, ESP32 OTA with dual partitions, firmware version checks, safe-mode boot on crash loops, serial REPL debugging, and mass-flashing 30 robots from one laptop. Provides exact commands, baud rates, partition tables, working MicroPython/C++ code, and recovery procedures.\"",
+      "sha256": "931c4501a4a12dce16ee0e13ae96f4d4d302dafe96579346257697d65ab455ca"
+    },
+    {
+      "name": "kids-robot-safety",
+      "cluster": "product",
+      "path": "skills/product/kids-robot-safety/SKILL.md",
+      "description": "Use when designing, coding, or reviewing any robot that children (under 14) will touch, hold, or operate — toys, classroom kits, STEM products, hand-held bots. Provides safety engineering expertise: pinch-point elimination, LiPo vs NiMH battery decisions, EN71/CPSIA small-parts compliance awareness, motor torque/force limits for hand-held robots, firmware emergency-stop patterns (watchdog + hardware kill), and touchable-voltage limits.",
+      "sha256": "ed86a139a7bbf558af44fb09c2b9197bf7e9ad0c68a5fcb647c9b74eb8a82334"
+    },
+    {
+      "name": "power-management",
+      "cluster": "product",
+      "path": "skills/product/power-management/SKILL.md",
+      "description": "\"Use when designing or debugging power systems for robots — battery chemistry selection (NiMH/LiPo/18650), brownout prevention on motor start, regulator choice (buck vs LDO), battery voltage sensing, low-battery behaviors, and TP4056 charging circuits. Provides exact wiring tables, voltage/current budgets, capacitor sizing, ADC divider math, and working MicroPython/Arduino code for battery monitoring and graceful degradation.\"",
+      "sha256": "f1e2c06395fd4a6f58f59129f5535a4d34b2d9d6c80d060aa77880686884d133"
+    },
+    {
+      "name": "micro-ros-embedded",
+      "cluster": "ros2",
+      "path": "skills/ros2/micro-ros-embedded/SKILL.md",
+      "description": "\"Use when integrating ESP32, Raspberry Pi Pico, or STM32 microcontrollers with ROS 2 via micro-ROS — agent/client setup, serial vs UDP transports, colcon.meta memory tuning, FreeRTOS executor patterns, custom messages, or deciding when a plain serial bridge is the better choice. Provides exact transport configs, memory budgets, working rclc code, reconnection patterns, and debugging checklists for the failure modes that consume days (agent handshake loops, middleware memory exhaustion, QoS mismatches, time-sync drift).\"",
+      "sha256": "1961a2ee311e2c91cf6844295eb1a8569559c2ba1005af4f310c14a3ddf7e340"
+    },
+    {
+      "name": "ros2-fundamentals",
+      "cluster": "ros2",
+      "path": "skills/ros2/ros2-fundamentals/SKILL.md",
+      "description": "Use when designing, writing, or debugging ROS2 systems — choosing between topics/services/actions, configuring QoS profiles, fixing \"no messages received\" failures, DDS discovery on WiFi, executor deadlocks, node composition, parameters, and Python launch files. Provides production-grade ROS2 architecture knowledge for code that works on real robots the first time.",
+      "sha256": "245c5f6be0e1b7b19e6a1af602c71042b828ac3dd471e4acb859ae510d4b1419"
+    },
+    {
+      "name": "simulation-gazebo-isaac",
+      "cluster": "ros2",
+      "path": "skills/ros2/simulation-gazebo-isaac/SKILL.md",
+      "description": "\"Use when setting up robot simulation in Gazebo, Isaac Sim, Webots, PyBullet, or MuJoCo with ROS 2 — URDF/SDF physics tuning, sensor noise modeling, sim-to-real transfer, domain randomization, or headless CI simulation. Provides exact physics parameters that match reality (friction, inertia, contact params), validated sensor noise values, simulator selection criteria, and working launch/spawn/bridge code for Gazebo Harmonic + ROS 2 Jazzy/Humble.\"",
+      "sha256": "7c3c156301f4c3d41e9a84ff591be868ae48a313ed64ba9481f4c50be6657d68"
+    },
+    {
+      "name": "tf2-coordinate-frames",
+      "cluster": "ros2",
+      "path": "skills/ros2/tf2-coordinate-frames/SKILL.md",
+      "description": "\"Use when writing or debugging ROS 2 code that publishes, listens to, or transforms between coordinate frames (TF2): map/odom/base_link trees, static vs dynamic transforms, lookup timeouts, extrapolation errors, multi-robot namespacing. Provides REP-103/REP-105 conventions, exact frame contracts, working rclpy/rclcpp patterns, and a debugging checklist that resolves 95% of TF errors.\"",
+      "sha256": "f47856506880e695f662f334dc1a9844659dd80b3f5b6e102c03fc64de1d7926"
+    },
+    {
+      "name": "urdf-robot-description",
+      "cluster": "ros2",
+      "path": "skills/ros2/urdf-robot-description/SKILL.md",
+      "description": "\"Use when writing or debugging URDF/Xacro robot descriptions for ROS 2 — link/joint trees, inertia tensors, collision geometry, xacro macros, ros2_control tags, Gazebo/Ignition spawning. Provides exact inertia formulas, working xacro patterns, mimic joint rules, mesh simplification strategy, and fixes for the classic 'robot explodes in simulation' and 'no transform from base_link' failures.\"",
+      "sha256": "5b1d9ad4af749ed277689f63de964fa5d79b44c140ec30d3ee71b831a4b2121c"
+    },
+    {
+      "name": "collision-avoidance",
+      "cluster": "safety",
+      "path": "skills/safety/collision-avoidance/SKILL.md",
+      "description": "\"Use when implementing obstacle avoidance, protective stop zones, velocity scaling, contact detection, or safety layers on a mobile robot or manipulator. Provides layered collision-avoidance architecture: lidar stop/slow zones with exact timing budgets, proximity-based velocity scaling math, current-based contact detection thresholds, costmap vs reactive (VFH, potential fields) layer selection, blind-zone mitigation, constant-velocity obstacle prediction, and soft-target test protocols with working ROS2/Python, Arduino C++, and MicroPython code.\"",
+      "sha256": "658c6c55f9800d975a5e94d631455e56223be04f9215d98bcfeb41a5a19a8fbb"
+    },
+    {
+      "name": "estop-architecture",
+      "cluster": "safety",
+      "path": "skills/safety/estop-architecture/SKILL.md",
+      "description": "\"Use when designing or reviewing emergency stop systems for robots, CNC machines, mobile platforms, or any machine with hazardous motion. Provides IEC 60204-1 stop category selection (0/1/2), hardware E-stop chain design (software E-stop is NOT a safety function), dual-channel monitoring with safety relays, motor contactor cut wiring, latching+reset state machines, and wireless E-stop heartbeat patterns with exact wiring tables, timing constraints, and working MicroPython/Arduino/ROS2 code.\"",
+      "sha256": "f099e26d1f13789cc05cfc5e7d00897ba36883c959956edbe3baf3157115e743"
+    },
+    {
+      "name": "fail-safe-design",
+      "cluster": "safety",
+      "path": "skills/safety/fail-safe-design/SKILL.md",
+      "description": "\"Use when designing or reviewing robot firmware/software that must fail safely — watchdogs, command timeouts, actuator safe states, sensor plausibility, startup self-test, brownout persistence. Provides exact timing budgets, register-level WDT setup for AVR/ESP32/STM32, deadman patterns for MicroPython/Arduino/ROS2, per-actuator safe-state tables, and the failure modes that injure people or destroy hardware when missed.\"",
+      "sha256": "1d7a6d6103691d266006885c238fd07f0db3fc81b36a56506fc7161d536454a8"
+    },
+    {
+      "name": "functional-safety-standards",
+      "cluster": "safety",
+      "path": "skills/safety/functional-safety-standards/SKILL.md",
+      "description": "\"Use when designing, coding, or reviewing any robot that operates near humans — cobots, mobile robots, personal care robots, automotive/AGV systems — and you need force/pressure limits, risk assessment methodology, SIL/PL/ASIL targets, or the safety-vs-functional requirements split. Provides ISO 10218-1/-2 and ISO/TS 15066 cobot body-region force/pressure limit tables, ISO 13482 personal care robot categories and hazards, ISO 26262 ASIL determination, IEC 61508 SIL and ISO 13849 PL mapping, risk = severity x exposure x avoidance scoring, safety-rated software patterns (dual-channel, watchdogs, safe-torque-off), and the design mistakes that fail certification audits.\"",
+      "sha256": "6f0b54c89a4b5ba189e1c61911db9dcacdc2118b356da214702022c36aa2f578"
+    },
+    {
+      "name": "guardrails-ai-robots",
+      "cluster": "safety",
+      "path": "skills/safety/guardrails-ai-robots/SKILL.md",
+      "description": "\"Use when an LLM, VLM, learned policy, or any AI model issues commands to a physical robot (mobile base, arm, drone, rover). Provides the complete guardrail architecture: validated command schemas so AI never touches raw motors, velocity/accel/jerk clamps below the AI layer, geofence enforcement, human override priority chains, command rate limiting, sim pre-validation of AI plans, runaway detection and kill criteria, and decision audit logging. Includes working MicroPython, Arduino C++, and Python/ROS2 patterns.\"",
+      "sha256": "2168e6c798da0582f178df9336a3f5272e66b151b51425a41855a19eed07a16a"
+    },
+    {
+      "name": "imu-mpu6050",
+      "cluster": "sensors",
+      "path": "skills/sensors/imu-mpu6050/SKILL.md",
+      "description": "Use when wiring or coding an MPU6050 (or MPU6500/9250-family) IMU for tilt sensing, balance robots, shake detection, or orientation. Covers I2C addressing, register-level init, gyro drift, complementary filter, vibration isolation, calibration, and the failure modes that wreck first attempts.",
+      "sha256": "bb6e5a0bd327ca3b0b712748ffdbe62ad017f8d0005cb1d387643b52a7615539"
+    },
+    {
+      "name": "light-temp-touch",
+      "cluster": "sensors",
+      "path": "skills/sensors/light-temp-touch/SKILL.md",
+      "description": "Use when wiring or coding LDRs/photodiodes, temperature sensors (TMP36, DS18B20, NTC thermistor), or capacitive touch inputs (ESP32 touchRead, TTP223). Provides voltage-divider sizing math, sensor selection rules, ADC pitfalls, touch debouncing patterns, and working MicroPython + Arduino code.",
+      "sha256": "ce4ecc8a0fd93af4dc9cba11b7885fa901b10feceff8cb08fc5a2b23a17e523e"
+    },
+    {
+      "name": "line-following",
+      "cluster": "sensors",
+      "path": "skills/sensors/line-following/SKILL.md",
+      "description": "Use when writing code for line-following robots using reflectance sensors (TCRT5000, QRE1113, or arrays like QTR-8A/8RC, 5-channel TCRT5000 boards). Provides analog vs digital mode selection, startup calibration sweep, weighted-average position algorithm, sensor mounting geometry, ambient light rejection, and the PID line-follow loop that actually works.",
+      "sha256": "64c5ed46b5b33910c46fc760ebaa0a0eee470759aa910c5ce8ba1b5d332d177d"
+    },
+    {
+      "name": "ultrasonic-hcsr04",
+      "cluster": "sensors",
+      "path": "skills/sensors/ultrasonic-hcsr04/SKILL.md",
+      "description": "Use when wiring or coding an HC-SR04 (or HC-SR04P/RCWL-1601/US-100) ultrasonic distance sensor on Arduino, ESP32, Pico, or any 3.3V/5V MCU. Covers the 5V-echo-into-3.3V-pin trap, voltage divider values, ping timing limits, timeout handling that doesn't crash or block, temperature compensation, multi-sensor crosstalk scheduling, and mounting geometry for floor robots.",
+      "sha256": "a0401fca65cac65e534f8ed05e9606fada31e2aceb9cdc9151d167d4a13c9dd9"
+    }
+  ]
+}

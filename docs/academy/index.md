@@ -14,7 +14,7 @@ Welcome to the official **AppyScript Robotics Academy Wiki** — a structured, t
 
 ## 🏆 The 6-Badge Career & Mastery Ladder
 
-Every student progresses at their own pace through **6 collectible Robotics Badges**. Each badge includes guided AppyScript labs, real-hardware wiring, a **Bug-Hunt Challenge**, a **Mini-Quiz**, and a **Capstone Project** graded with an instructor rubric.
+Every student progresses at their own pace through **six Robotics Badges**. The Academy includes AppyScript labs, debugging exercises and capstones. See the instructor guide for assessment options in simulation and in approved hardware labs.
 
 ![AppyScript 6 Collectible Robotics Badges](./assets/badges-collection.jpg)
 
@@ -29,11 +29,16 @@ Every student progresses at their own pace through **6 collectible Robotics Badg
 
 ---
 
-## ⚡ Quick Start in 3 Minutes (For Kids, Parents & Teachers)
+## ⚡ Quick Start for Kids, Parents & Teachers
 
-### Step 1 — Install AppyScript CLI (or Open a Web Studio)
+### Step 1 — Build the AppyScript CLI
+
+You’ll need Git and Node.js 20 or later. An adult can help with the one-time setup.
 ```bash
-npm install -g appyscript
+git clone https://github.com/rahulbachina/appyscript.git
+cd appyscript
+npm ci
+npm run build
 ```
 
 ### Step 2 — Write Your First Robot Story (`hello.appy`)
@@ -45,13 +50,13 @@ when start
 end
 ```
 
-### Step 3 — Test in Simulator, Then Compile to Real Hardware
+### Step 3 — Test in the Simulator and Inspect the Generated Code
 ```bash
 # Test without any hardware plugged in:
-appyscript simulate hello.appy
+node dist/cli.js simulate hello.appy
 
 # Compile to ESP32 MicroPython (or pico, microbit, arduino, circuitpython, home):
-appyscript compile hello.appy --target esp32
+node dist/cli.js compile hello.appy --target esp32
 ```
 
 ---

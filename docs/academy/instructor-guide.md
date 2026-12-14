@@ -27,9 +27,9 @@ This guide equips **schools, STEM training institutes, coding clubs, and parents
 
 | Criterion | Weight | What Instructors Check |
 | :--- | :---: | :--- |
-| **1. Clean Compilation & Zero Warnings** | 25 pts | Program passes `appyscript validate` & `appyscript compile --strict` |
+| **1. Clean Compilation & Zero Warnings** | 25 pts | Program passes `node dist/cli.js validate <file.appy>` and `node dist/cli.js compile <file.appy> --strict` |
 | **2. Live Simulation & Edge-Case Testing** | 25 pts | Tested with sensor extremes (`--sensor-distance=15`, `--shaken`, `--button-a`) |
-| **3. Physical Safety & Wiring Hygiene** | 25 pts | Common GND verified, speed capped for bench tests, `stop all` / E-STOP works |
+| **3. Safe Operation & Recovery** | 25 pts | In simulation, demonstrate a stop, identify a failure and explain recovery. For an approved hardware lab, demonstrate the equivalent checks in the instructor checklist. |
 | **4. Original Creativity & Explanation** | 25 pts | Student explains their robot's behavior in plain English & demonstrates Capstone |
 
 ---
