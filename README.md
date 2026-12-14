@@ -29,6 +29,14 @@ AppyScript removes that cliff. If you can describe what you want the robot to do
 
 ---
 
+## 🎓 AppyScript Robotics Academy (Ages 6 → 16+: Badge 1 to Humanoid Master)
+
+Start from your very first blinking robot and level up through **6 collectible Badges** all the way to **16-DOF Humanoid Robots & Physical AI**:
+- **[Explore the Full Academy Wiki →](https://github.com/rahulbachina/appyscript/wiki)** (or browse locally in [`docs/academy/`](docs/academy/index.md))
+- 🥉 Badge 1: Spark Starter (Ages 6–8) · 🥈 Badge 2: Motion Explorer (8–10) · 🥇 Badge 3: Smart Inventor (10–12) · 💎 Badge 4: Autonomy Architect (12–14) · 🚀 Badge 5: Physical AI Engineer (14–16) · 👑 Badge 6: Humanoid Master (16+ Capstone)
+
+---
+
 ## Quick start
 
 ```bash
