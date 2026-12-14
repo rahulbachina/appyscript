@@ -2,13 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main, 'feature/**', 'feat/**']
   pull_request:
     branches: [main]
 
 jobs:
   test:
-    name: Build & Test
+    name: Build, Test & Hardware Syntax Gate
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -29,23 +29,38 @@ jobs:
       - name: Type-check
         run: npx tsc --noEmit
 
-      - name: Build
+      - name: Build Node + Browser Bundle
         run: npm run build
 
-      - name: Run tests
+      - name: Verify Browser Bundle exists
+        run: test -s dist/index.browser.js
+
+      - name: Run unit test suite
         run: node --test dist/test/compiler.test.js
 
-      - name: Compile all examples on all targets
+      - name: Python AST Gate (Verify all compiled ESP32 & Pico MicroPython is syntax-valid)
         run: |
-          for file in examples/*.appy; do
-            for target in esp32 pico microbit arduino circuitpython; do
-              echo "Testing $file on $target..."
-              node dist/cli.js compile "$file" --target $target 2>&1 | grep -E "Compiled|error" || true
-            done
-          done
+          python3 - <<'PY'
+          import ast, glob, subprocess, sys
+          for path in sorted(glob.glob("examples/*.appy")):
+              for target in ("esp32", "pico"):
+                  proc = subprocess.run(
+                      ["node", "dist/cli.js", "compile", path, "--target", target],
+                      capture_output=True, text=True
+                  )
+                  if proc.returncode != 0:
+                      print(f"FAIL compile {path} -> {target}: {proc.stderr}")
+                      sys.exit(1)
+                  try:
+                      ast.parse(proc.stdout)
+                  except SyntaxError as exc:
+                      print(f"SYNTAX ERROR in generated {target} Python for {path}: {exc}")
+                      sys.exit(1)
+          print("All examples compiled to 100% valid Python AST on ESP32 & Pico!")
+          PY
 
   lint:
-    name: Lint
+    name: Strict TypeScript Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

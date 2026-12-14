@@ -42,7 +42,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           source: { type: 'string', description: 'AppyScript source code to compile' },
           target: {
             type: 'string',
-            enum: ['esp32', 'arduino', 'pico', 'microbit'],
+            enum: ['esp32', 'arduino', 'pico', 'microbit', 'circuitpython', 'home'],
             description: 'Target hardware platform',
           },
           strict: {
@@ -67,7 +67,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           source: { type: 'string', description: 'AppyScript source code to validate' },
           target: {
             type: 'string',
-            enum: ['esp32', 'arduino', 'pico', 'microbit'],
+            enum: ['esp32', 'arduino', 'pico', 'microbit', 'circuitpython', 'home'],
             description: 'Optional: target hardware for hardware-specific checks (e.g. sensor availability)',
           },
         },
@@ -145,7 +145,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         properties: {
           target: {
             type: 'string',
-            enum: ['esp32', 'arduino', 'pico', 'microbit'],
+            enum: ['esp32', 'arduino', 'pico', 'microbit', 'circuitpython', 'home'],
           },
         },
         required: ['target'],

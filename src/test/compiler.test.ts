@@ -919,3 +919,68 @@ end`
     }
   })
 })
+
+// ── AppyScript v2.5 (GeniForge) Upgrades & Bug Fixes ─────────────────────────
+
+describe('AppyScript v2.5 fixes & hardware upgrades', () => {
+  it('supports -- line comments matching home docs', () => {
+    const src = `when start\n  -- turn on light\n  say "hi" -- inline note\nend`
+    const res = compile(src, 'esp32')
+    assert.ok(res.ok, res.errors.map(e => e.message).join(', '))
+  })
+
+  it('supports != and is not comparison operators', () => {
+    const src = `when start\n  let x = 5\n  if x != 3\n    show happy\n  end\n  if x is not 9\n    show excited\n  end\nend`
+    const res = compile(src, 'esp32')
+    assert.ok(res.ok, res.errors.map(e => e.message).join(', '))
+    assert.ok(res.code!.includes('x != 3'))
+    assert.ok(res.code!.includes('x != 9'))
+  })
+
+  it('emits async def & await for define blocks on ESP32 (no SyntaxError)', () => {
+    const src = `define celebrate\n  show excited\n  wait 500ms\nend\nwhen button_a pressed\n  do celebrate\nend`
+    const res = compile(src, 'esp32')
+    assert.ok(res.ok)
+    assert.ok(res.code!.includes('async def celebrate():'))
+    assert.ok(res.code!.includes('await celebrate()'))
+  })
+
+  it('emits uniquely indexed handlers for multiple triggers on same sensor', () => {
+    const src = `when distance < 20cm\n  show angry\nend\nwhen distance > 80cm\n  show happy\nend`
+    const res = compile(src, 'esp32')
+    assert.ok(res.ok)
+    assert.ok(res.code!.includes('async def _handler_0_sensor_distance():'))
+    assert.ok(res.code!.includes('async def _handler_1_sensor_distance():'))
+  })
+
+  it('supports parameterized define ... with & do ... with (Lesson 9)', () => {
+    const src = `define spin_dance with spins\n  repeat spins times\n    turn right 90\n  end\nend\nwhen button_a pressed\n  do spin_dance with 3\nend`
+    const res = compile(src, 'esp32')
+    assert.ok(res.ok, res.errors.map(e => e.message).join(', '))
+    assert.ok(res.code!.includes('async def spin_dance(spins):'))
+    assert.ok(res.code!.includes('await spin_dance(3)'))
+  })
+
+  it('supports servo, open/close gripper, and turn <pin> on/off', () => {
+    const src = `when start\n  servo 1 to 90\n  open gripper\n  turn fan on\n  close gripper\n  turn fan off\nend`
+    const res = compile(src, 'esp32')
+    assert.ok(res.ok, res.errors.map(e => e.message).join(', '))
+    assert.ok(res.code!.includes('robot.servo.set_angle("1", 90)'))
+    assert.ok(res.code!.includes('robot.servo.set_angle("gripper", 120)'))
+    assert.ok(res.code!.includes('robot.pin_write("fan", True)'))
+    const sim = new Simulator().run(res.ast!)
+    assert.equal(sim.finalState.servos.gripper, 20)
+    assert.equal(sim.finalState.outputs.fan, false)
+  })
+
+  it('preserves if/else conditions in HomeProgram JSON instead of flattening both', () => {
+    const src = `when start\n  if temperature > 28\n    set fan to "on"\n  else\n    set fan to "off"\n  end\nend`
+    const res = compile(src, 'home', { skipSemantic: true })
+    assert.ok(res.ok)
+    const parsed = JSON.parse(res.code!)
+    assert.equal(parsed.immediate.length, 0)
+    assert.equal(parsed.conditionals.length, 1)
+    assert.equal(parsed.conditionals[0].then[0].params.on, true)
+    assert.equal(parsed.conditionals[0].else[0].params.on, false)
+  })
+})

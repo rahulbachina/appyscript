@@ -6,6 +6,7 @@ export type TokenKind =
   | 'IF' | 'ELSE' | 'OTHERWISE' | 'THEN' | 'REPEAT' | 'TIMES' | 'WHILE' | 'UNTIL'
   | 'MATCH' | 'CASE' | 'DEFAULT'
   | 'MOVE' | 'TURN' | 'SPIN' | 'STOP' | 'ALL' | 'SAY' | 'PLAY' | 'SHOW' | 'WAIT' | 'SEND'
+  | 'SERVO' | 'GRIPPER' | 'OPEN' | 'CLOSE' | 'WITH' | 'IS' | 'OFF'
   | 'BACK' | 'BACKWARD' | 'FORWARD' | 'LEFT' | 'RIGHT'
   | 'LET' | 'SET' | 'TO' | 'REMEMBER' | 'CHANGE' | 'BY' | 'SAVE' | 'LOAD' | 'ASK'
   | 'LIST' | 'ADD' | 'ITEM' | 'OF' | 'SIZE' | 'LENGTH'
@@ -17,7 +18,7 @@ export type TokenKind =
   | 'HAPPY' | 'SAD' | 'THINKING' | 'EXCITED' | 'ANGRY'
   | 'ALERT' | 'SLEEP' | 'CALM' | 'CONFUSED' | 'DIZZY'
   | 'AND' | 'OR' | 'NOT' | 'YES' | 'NO' | 'TRUE' | 'FALSE'
-  | 'LT' | 'GT' | 'LTE' | 'GTE' | 'EQ' | 'ASSIGN'
+  | 'LT' | 'GT' | 'LTE' | 'GTE' | 'EQ' | 'NEQ' | 'ASSIGN'
   | 'PLUS' | 'MINUS' | 'STAR' | 'SLASH'
   | 'NUMBER' | 'STRING' | 'IDENT'
   | 'UNIT_CM' | 'UNIT_S' | 'UNIT_MS' | 'UNIT_M' | 'PERCENT'
@@ -37,6 +38,7 @@ const KEYWORDS: Record<string, TokenKind> = {
   repeat:'REPEAT', times:'TIMES', while:'WHILE', until:'UNTIL',
   match:'MATCH', case:'CASE', default:'DEFAULT',
   move:'MOVE', turn:'TURN', spin:'SPIN', stop:'STOP', all:'ALL',
+  servo:'SERVO', gripper:'GRIPPER', open:'OPEN', close:'CLOSE', with:'WITH', is:'IS', off:'OFF',
   say:'SAY', play:'PLAY', show:'SHOW', wait:'WAIT', send:'SEND',
   back:'BACK', backward:'BACKWARD', forward:'FORWARD', left:'LEFT', right:'RIGHT',
   at:'AT', for:'FOR', full:'FULL', slow:'SLOW', fast:'FAST', half:'HALF',
@@ -90,7 +92,7 @@ export function tokenize(source: string): Token[] {
     const l=line, c=col, ch=source[i]
 
     if (' \t\r'.includes(ch))           { advance(); continue }
-    if (ch === '#')                      { while (i<source.length && source[i]!=='\n') advance(); continue }
+    if (ch === '#' || (ch === '-' && peek(1) === '-')) { while (i<source.length && source[i]!=='\n') advance(); continue }
     if (ch === '\n')                     { advance(); add('NEWLINE','\n',l,c); continue }
     if (ch === '°')                      { advance(); continue }
 
@@ -134,6 +136,7 @@ export function tokenize(source: string): Token[] {
     if (ch==='<'&&peek(1)==='=') { advance();advance(); add('LTE','<=',l,c); continue }
     if (ch==='>'&&peek(1)==='=') { advance();advance(); add('GTE','>=',l,c); continue }
     if (ch==='='&&peek(1)==='=') { advance();advance(); add('EQ','==',l,c);  continue }
+    if (ch==='!'&&peek(1)==='=') { advance();advance(); add('NEQ','!=',l,c); continue }
     if (ch==='<') { advance(); add('LT','<',l,c);    continue }
     if (ch==='>') { advance(); add('GT','>',l,c);    continue }
     if (ch==='=') { advance(); add('ASSIGN','=',l,c); continue }

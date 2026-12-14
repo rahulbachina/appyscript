@@ -5,7 +5,7 @@ export type Direction = 'forward' | 'backward' | 'left' | 'right'
 export type FaceExpression =
   | 'happy' | 'sad' | 'thinking' | 'excited' | 'angry'
   | 'alert' | 'sleep' | 'calm' | 'confused' | 'dizzy'
-export type CompareOp = '<' | '>' | '==' | '<=' | '>='
+export type CompareOp = '<' | '>' | '==' | '!=' | '<=' | '>='
 export type ArithOp   = '+' | '-' | '*' | '/'
 export interface SourceLocation { line: number; col: number }
 export interface Duration { value: number; unit: 'ms' | 's' | 'm' }
@@ -61,6 +61,8 @@ export type Statement = StatementNode & { loc?: SourceLocation }
 export type StatementNode =
   | { kind: 'move';        direction: Direction; speed?: number; duration?: Duration }
   | { kind: 'turn';        direction: 'left' | 'right'; degrees: number }
+  | { kind: 'servo';       channel: string; angle: Value }
+  | { kind: 'gpio_write';  target: string; state: boolean }
   | { kind: 'stop' }
   | { kind: 'stop_all' }                              // stop all  → emergency stop
   | { kind: 'say';         text: Value }
@@ -78,7 +80,7 @@ export type StatementNode =
   | { kind: 'remember';    name: string }
   | { kind: 'save';        name: string }
   | { kind: 'load';        name: string }
-  | { kind: 'do';          name: string }
+  | { kind: 'do';          name: string; args?: Value[] }
   | { kind: 'send';        message: Value }
   | { kind: 'list_add';    list: string; value: Value }
 
@@ -87,6 +89,6 @@ export type StatementNode =
 export type Block =
   | { kind: 'when';    trigger: Trigger; body: Statement[]; loc?: SourceLocation }
   | { kind: 'forever'; body: Statement[]; loc?: SourceLocation }
-  | { kind: 'define';  name: string; body: Statement[]; loc?: SourceLocation }
+  | { kind: 'define';  name: string; params?: string[]; body: Statement[]; loc?: SourceLocation }
 
 export interface Program { blocks: Block[]; source?: string }

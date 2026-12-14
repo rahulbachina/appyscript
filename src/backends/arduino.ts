@@ -113,6 +113,8 @@ class Gen extends BaseCodegen {
         return ms>0?`robot.move("${s.direction}",${sp}); delay(${ms}); robot.stop();`:`robot.move("${s.direction}",${sp});`
       }
       case 'turn':       return `robot.turn("${s.direction}",${s.degrees});`
+      case 'servo':      return `robot.setServo(${JSON.stringify(s.channel)}, ${this.emitValue(s.angle)});`
+      case 'gpio_write': return `robot.pinWrite(${JSON.stringify(s.target)}, ${s.state ? 'true' : 'false'});`
       case 'stop':       return 'robot.stop();'
       case 'stop_all':   return 'robot.stop_all();'
       case 'say':        return `Serial.println(${this.emitStrCpp(s.text)});`
@@ -128,7 +130,7 @@ class Gen extends BaseCodegen {
       case 'save':       return `robot.eepromWrite(${JSON.stringify(s.name)}, ${s.name});`
       case 'load':       return `${s.name} = robot.eepromRead(${JSON.stringify(s.name)});`
       case 'list_add':   return `${s.list}.push_back(${this.emitValue(s.value)});`
-      case 'do':         return `${s.name}();`
+      case 'do':         return `${s.name}(${(s.args ?? []).map(a => this.emitValue(a)).join(', ')});`
       default: return null
     }
   }

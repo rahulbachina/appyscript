@@ -1,53 +1,47 @@
 # Contributing to AppyScript
 
-Thanks for wanting to make robotics more accessible for kids!
+Thank you for helping make real physical robotics accessible and safe for kids and young builders!
+
+AppyScript is licensed under the **Apache License 2.0** (`LICENSE`). By submitting a Pull Request, you agree that your contribution is licensed under Apache 2.0 (including its explicit patent grant).
 
 ---
 
-## Ways to contribute
-
-- **Report bugs** — open an issue, paste the `.appy` program that failed
-- **Add hardware support** — write a new backend for your robot
-- **Improve the runtime** — test and fix `applaa_robot.py` on real hardware
-- **Add examples** — new `.appy` programs for the examples folder
-- **Improve docs** — fix typos, add wiring diagrams, translate
-- **Build tools** — IDE plugins, VS Code extension improvements
+## Ways to Contribute
+- **Report bugs** — use the Bug Report issue template and include the `.appy` snippet and target board
+- **Add a new robot chip / kit backend** — use the Hardware Backend issue template
+- **Improve real-hardware runtimes** — test and harden `runtime/esp32/applaa_robot.py`, `runtime/pico/`, and `runtime/arduino/AppyRobot.h`
+- **Add lessons & starter robots** — contribute kid-friendly `.appy` programs to `examples/` and `curriculum/`
 
 ---
 
-## Development setup
+## Development Setup
 
 ```bash
 git clone https://github.com/rahulbachina/appyscript
 cd appyscript
 npm install
 npm run build
-npm test        # must be 85/85 before submitting a PR
+npm test
+npx tsc --noEmit --strict
 ```
 
 ---
 
-## Adding a new hardware target
-
-1. Create `src/backends/mytarget.ts` extending `BaseCodegen`
-2. Register it in `src/compiler.ts`
-3. Add a `HardwareProfile` in `src/plugins.ts`
-4. Add tests in `src/test/compiler.test.ts`
-5. Add runtime library in `runtime/mytarget/`
-6. Update `docs/getting-started.md`
-
----
-
-## Pull request rules
-
-- All 85 tests must pass: `npm test`
-- No TypeScript errors: `npx tsc --noEmit`
-- New features need tests
-- New backends need a runtime library
-- Keep the language simple — AppyScript is for 8-year-olds and AI agents
+## Pull Request Guardrails (Automated in CI)
+Every PR targeting `main` must pass:
+1. **Strict TypeScript check:** `npx tsc --noEmit --strict`
+2. **Full unit & simulator test suite:** `npm test` (92+ tests passing)
+3. **Browser bundle build:** `dist/index.browser.js` builds cleanly via `esbuild`
+4. **Python AST Syntax Gate:** Every `examples/*.appy` compiled to `esp32` and `pico` must parse cleanly under Python `ast.parse()`
+5. **Maintainer Review (`CODEOWNERS`):** Core compiler (`src/`) and hardware runtimes (`runtime/`) require maintainer approval before merge.
 
 ---
 
-## Code of conduct
+## Adding a New Hardware Backend
+1. Create `src/backends/<board>.ts` extending `BaseCodegen`
+2. Register it in `src/compiler.ts` and add its `HardwareProfile` in `src/plugins.ts`
+3. Expose the target ID in `src/mcp/server.ts`
+4. Add its runtime library under `runtime/<board>/`
+5. Add unit tests in `src/test/compiler.test.ts`
 
-Be kind. This project is for kids and educators.
+Please follow our [Code of Conduct](CODE_OF_CONDUCT.md) and [Security & Hardware Safety Policy](SECURITY.md).

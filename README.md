@@ -25,7 +25,7 @@ MicroPython, Arduino C++, Scratch — all have a learning cliff between "I have 
 
 AppyScript removes that cliff. If you can describe what you want the robot to do, you can write AppyScript.
 
-**Invented by [Applaa](https://applaa.com) · Open to everyone · MIT licence.**
+**Open to everyone · Apache 2.0 licence.**
 
 ---
 
@@ -425,4 +425,4 @@ src/
 
 ## Licence
 
-MIT — invented by Applaa, given to the world.
+Apache 2.0 — open to the global robotics & education community. See [LICENSE](LICENSE).

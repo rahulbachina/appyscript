@@ -30,11 +30,19 @@ export interface HomeAutomation {
   notifications: HomeNotification[]
 }
 
+export interface HomeConditionalRule {
+  condition: Record<string, unknown>
+  then: HomeDeviceCommand[]
+  else: HomeDeviceCommand[]
+}
+
 export interface HomeProgram {
   /** Commands to execute immediately when the program runs */
   immediate: HomeDeviceCommand[]
   /** Text/speech notifications that accompany immediate commands */
   notifications: HomeNotification[]
+  /** Conditional rules evaluated against live home/sensor state */
+  conditionals?: HomeConditionalRule[]
   /** Automations with triggers (interval, etc.) */
   automations: HomeAutomation[]
 }
@@ -71,23 +79,30 @@ function statementsToOutput(
   stmts: Statement[],
   cmds: HomeDeviceCommand[],
   notes: HomeNotification[],
+  conditionals?: HomeConditionalRule[],
 ) {
   for (const stmt of stmts) {
     if (stmt.kind === 'set') {
       const params = valueToDeviceParams(stmt.value)
       if (params) cmds.push({ device: stmt.name, action: 'set_state', params })
+    } else if (stmt.kind === 'gpio_write') {
+      cmds.push({ device: stmt.target, action: 'set_state', params: { on: stmt.state } })
     } else if (stmt.kind === 'say') {
-      // text is now a Value — extract string content where possible
       const text = stmt.text.kind === 'string' ? stmt.text.value : '(dynamic content)'
       notes.push({ text })
     } else if (stmt.kind === 'if') {
-      // Flatten if-branch into immediate — home has no runtime conditions
-      statementsToOutput(stmt.then, cmds, notes)
-      if (stmt.else) statementsToOutput(stmt.else, cmds, notes)
+      if (conditionals) {
+        const thenCmds: HomeDeviceCommand[] = []
+        const elseCmds: HomeDeviceCommand[] = []
+        statementsToOutput(stmt.then, thenCmds, notes, conditionals)
+        if (stmt.else) statementsToOutput(stmt.else, elseCmds, notes, conditionals)
+        conditionals.push({ condition: stmt.condition as unknown as Record<string, unknown>, then: thenCmds, else: elseCmds })
+      } else {
+        statementsToOutput(stmt.then, cmds, notes)
+      }
     } else if (stmt.kind === 'repeat') {
-      statementsToOutput(stmt.body, cmds, notes)
+      statementsToOutput(stmt.body, cmds, notes, conditionals)
     }
-    // move/turn/stop/show/wait → robot ops, silently ignored in home context
   }
 }
 
@@ -101,7 +116,7 @@ function durationToMs(d: Duration): number {
 // ── Main backend ──────────────────────────────────────────────────────────────
 
 export function generateHome(program: Program, _profile: HardwareProfile): GenerateResult {
-  const result: HomeProgram = { immediate: [], notifications: [], automations: [] }
+  const result: HomeProgram = { immediate: [], notifications: [], conditionals: [], automations: [] }
   let autoIndex = 0
 
   for (const block of program.blocks) {
@@ -109,8 +124,7 @@ export function generateHome(program: Program, _profile: HardwareProfile): Gener
       const trigger: Trigger = block.trigger
 
       if (trigger.kind === 'start') {
-        // when start → run immediately
-        statementsToOutput(block.body, result.immediate, result.notifications)
+        statementsToOutput(block.body, result.immediate, result.notifications, result.conditionals)
 
       } else if (trigger.kind === 'timer') {
         // when timer 5s → repeating automation

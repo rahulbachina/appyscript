@@ -27,9 +27,10 @@ class Gen extends BaseCodegen {
     for (const b of defines) {
       if (b.kind!=='define') continue
       this.definedFunctions.add(b.name)
-      this.emit(`def ${b.name}():`,b.loc?.line); this.indent(); this.stmts(b.body); this.dedent(); this.emitBlank()
+      const params = (b.params ?? []).join(', ')
+      this.emit(`async def ${b.name}(${params}):`,b.loc?.line); this.indent(); this.stmts(b.body); this.dedent(); this.emitBlank()
     }
-    for (const b of whens) { if (b.kind==='when') this.handler(b) }
+    whens.forEach((b, idx) => { if (b.kind==='when') this.handler(b, idx) })
     for (const b of forevers) {
       if (b.kind!=='forever') continue
       this.emit('async def _forever_loop():', b.loc?.line); this.indent()
@@ -37,15 +38,15 @@ class Gen extends BaseCodegen {
       this.dedent(); this.dedent(); this.emitBlank()
     }
     this.emit('async def main():'); this.indent(); this.emit('tasks = []')
-    for (const b of whens) if (b.kind==='when') this.emit(`tasks.append(asyncio.create_task(_handler_${this.tname(b.trigger)}()))`)
+    whens.forEach((b, idx) => { if (b.kind==='when') this.emit(`tasks.append(asyncio.create_task(_handler_${idx}_${this.tname(b.trigger)}()))`) })
     if (forevers.length>0) this.emit('tasks.append(asyncio.create_task(_forever_loop()))')
     this.emit('await asyncio.gather(*tasks)'); this.dedent()
     this.emitBlank(); this.emit('asyncio.run(main())')
     return this.result()
   }
 
-  private handler(b: Extract<Block,{kind:'when'}>) {
-    const name=this.tname(b.trigger)
+  private handler(b: Extract<Block,{kind:'when'}>, idx: number) {
+    const name=`${idx}_${this.tname(b.trigger)}`
     this.emit(`async def _handler_${name}():`,b.loc?.line); this.indent()
     const {cond,ms}=this.tpoll(b.trigger)
     if (cond) {
@@ -93,6 +94,8 @@ class Gen extends BaseCodegen {
         if (ms>0) { this.emit(`await asyncio.sleep_ms(${ms})`); this.emit('robot.stop()') }
         break }
       case 'turn':       this.emit(`robot.turn(direction="${s.direction}", degrees=${s.degrees})`,l); break
+      case 'servo':      this.emit(`robot.servo(${JSON.stringify(s.channel)}, ${this.emitValue(s.angle)})`,l); break
+      case 'gpio_write': this.emit(`robot.pin_write(${JSON.stringify(s.target)}, ${s.state ? 'True' : 'False'})`,l); break
       case 'stop':       this.emit('robot.stop()',l); break
       case 'stop_all':   this.emit('robot.stop_all()',l); break
       case 'say':        this.emit(`print(${this.emitStr(s.text)})`,l); break
@@ -109,7 +112,10 @@ class Gen extends BaseCodegen {
       case 'save':       this.emit(`robot.nvm.save(${JSON.stringify(s.name)}, ${s.name})`,l); break
       case 'load':       this.emit(`${s.name} = robot.nvm.load(${JSON.stringify(s.name)}, 0)`,l); break
       case 'list_add':   this.emit(`${s.list}.append(${this.emitValue(s.value)})`,l); break
-      case 'do':         this.emit(this.definedFunctions.has(s.name)?`${s.name}()`:`# '${s.name}' not defined`,l); break
+      case 'do': {
+        const argStr = (s.args ?? []).map(a => this.emitValue(a)).join(', ')
+        this.emit(this.definedFunctions.has(s.name)?`await ${s.name}(${argStr})`:`# '${s.name}' not defined`,l); break
+      }
       case 'if':
         this.emit(`if ${this.emitCond(s.condition)}:`,l); this.indent(); this.stmts(s.then); this.dedent()
         if (s.else) { this.emit('else:'); this.indent(); this.stmts(s.else); this.dedent() }; break

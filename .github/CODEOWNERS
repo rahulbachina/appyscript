@@ -1,0 +1,8 @@
+# Default code owner for all changes
+* @rahulbachina
+
+# Core compiler, hardware runtimes & safety guardrails always require maintainer review
+/src/ @rahulbachina
+/runtime/ @rahulbachina
+/.github/ @rahulbachina
+/LICENSE @rahulbachina

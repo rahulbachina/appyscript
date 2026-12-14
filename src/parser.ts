@@ -71,7 +71,20 @@ export class Parser {
       this.nl(); return { kind:'when', trigger, body:this.parseBody(), loc }
     }
     if (this.at('FOREVER')) { this.eat(); this.nl(); return { kind:'forever', body:this.parseBody(), loc } }
-    if (this.at('DEFINE'))  { this.eat(); const name=this.eat('IDENT').value; this.nl(); return { kind:'define', name, body:this.parseBody(), loc } }
+    if (this.at('DEFINE'))  {
+      this.eat(); const name=this.eat('IDENT').value
+      const params: string[] = []
+      if (this.at('WITH')) {
+        this.eat()
+        params.push(this.eat('IDENT').value)
+        while (this.at('AND') || this.at('IDENT')) {
+          if (this.at('AND')) this.eat()
+          if (this.at('IDENT')) params.push(this.eat('IDENT').value)
+          else break
+        }
+      }
+      this.nl(); return { kind:'define', name, params: params.length ? params : undefined, body:this.parseBody(), loc }
+    }
     if (this.at('EVERY','TIMER')) { this.eat(); const iv=this.parseDuration(); this.nl(); return { kind:'when', trigger:{kind:'timer',interval:iv}, body:this.parseBody(), loc } }
     throw new ParseError(`Expected 'when', 'forever', or 'define', got "${t.value}"`, t.line, t.col)
   }
@@ -139,11 +152,36 @@ export class Parser {
     }
 
     if (this.at('TURN','SPIN')) {
-      this.eat(); const dir=this.eat('LEFT','RIGHT').value as 'left'|'right'
+      const kw = this.eat()
+      if (kw.kind === 'TURN' && !this.at('LEFT','RIGHT')) {
+        // turn fan on | turn led off
+        const target = this.eat().value
+        let state = true
+        if (this.at('ON')) { this.eat(); state = true }
+        else if (this.at('OFF')) { this.eat(); state = false }
+        else if (this.at('YES','TRUE')) { this.eat(); state = true }
+        else if (this.at('NO','FALSE')) { this.eat(); state = false }
+        this.nl(); return { kind:'gpio_write', target, state, loc }
+      }
+      const dir=this.eat('LEFT','RIGHT').value as 'left'|'right'
       let deg=90
       if (this.at('NUMBER')) deg=parseFloat(this.eat().value)
       else if (this.at('UNIT_S')) deg=parseFloat(this.eat().value)
       this.nl(); return {kind:'turn', direction:dir, degrees:deg, loc}
+    }
+
+    // SERVO / GRIPPER
+    if (this.at('SERVO')) {
+      this.eat()
+      const channel = this.at('IDENT','NUMBER') ? this.eat().value : '1'
+      if (this.at('TO')) this.eat()
+      const angle = this.parseValue()
+      this.nl(); return { kind:'servo', channel, angle, loc }
+    }
+    if (this.at('OPEN','CLOSE')) {
+      const isOpen = this.eat().kind === 'OPEN'
+      if (this.at('GRIPPER')) this.eat()
+      this.nl(); return { kind:'servo', channel:'gripper', angle:{ kind:'number', value: isOpen ? 120 : 20 }, loc }
     }
 
     // STOP / STOP ALL
@@ -182,7 +220,16 @@ export class Parser {
     if (this.at('REMEMBER')) { this.eat(); const name=this.eat('IDENT').value; this.nl(); return {kind:'remember',name,loc} }
     if (this.at('SAVE'))     { this.eat(); const name=this.eat('IDENT').value; this.nl(); return {kind:'save',name,loc} }
     if (this.at('LOAD'))     { this.eat(); const name=this.eat('IDENT').value; this.nl(); return {kind:'load',name,loc} }
-    if (this.at('DO'))       { this.eat(); const name=this.eat('IDENT').value; this.nl(); return {kind:'do',name,loc} }
+    if (this.at('DO'))       {
+      this.eat(); const name=this.eat('IDENT').value
+      const args: Value[] = []
+      if (this.at('WITH')) {
+        this.eat()
+        args.push(this.parseValue())
+        while (this.at('AND')) { this.eat(); args.push(this.parseValue()) }
+      }
+      this.nl(); return {kind:'do',name,args:args.length?args:undefined,loc}
+    }
     if (this.at('ADD'))      { this.eat(); const value=this.parseValue(); this.eat('TO'); const list=this.eat('IDENT').value; this.nl(); return {kind:'list_add',list,value,loc} }
 
     if (this.at('IF')) {
@@ -338,7 +385,12 @@ export class Parser {
 
   private parseOp(): CompareOp {
     const t=this.peek()
-    const m: Partial<Record<TokenKind,CompareOp>> = {LT:'<',GT:'>',LTE:'<=',GTE:'>=',EQ:'==',ASSIGN:'=='}
+    if (this.at('IS')) {
+      this.eat()
+      if (this.at('NOT')) { this.eat(); return '!=' }
+      return '=='
+    }
+    const m: Partial<Record<TokenKind,CompareOp>> = {LT:'<',GT:'>',LTE:'<=',GTE:'>=',EQ:'==',NEQ:'!=',ASSIGN:'=='}
     const op=m[t.kind]
     if (!op) throw new ParseError(`Expected comparison operator, got "${t.value}"`, t.line, t.col)
     this.eat(); return op

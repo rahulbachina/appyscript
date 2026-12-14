@@ -9,9 +9,11 @@ export interface RobotState {
   lists: Map<string, Array<number | string | boolean>>
   memory: Map<string, number | string | boolean>
   sensors: Record<SensorName, number>
+  servos: Record<string, number>
+  outputs: Record<string, boolean>
 }
 export interface SimEvent {
-  type: 'say'|'play'|'show'|'show_text'|'move'|'turn'|'stop'|'send'|'wait'|'log'
+  type: 'say'|'play'|'show'|'show_text'|'move'|'turn'|'stop'|'send'|'wait'|'log'|'servo'|'gpio'
   data: Record<string, unknown>; tick: number
 }
 export interface SimulationResult {
@@ -48,6 +50,7 @@ export class Simulator {
       expression:'calm', displayText:'', variables:new Map(),
       lists:new Map(), memory:new Map(),
       sensors:{distance:100,light:50,temperature:20,touch:0,acceleration:0},
+      servos:{gripper:60}, outputs:{},
     }
     this.events=[]; this.trace=[]; this.tick=0
     if (this.opts.sensors) for (const [k,v] of Object.entries(this.opts.sensors)) this.state.sensors[k as SensorName]=v as number
@@ -106,6 +109,13 @@ export class Simulator {
         const delta=s.direction==='right'?s.degrees:-s.degrees
         this.state.position.heading=(this.state.position.heading+delta+360)%360
         this.ev('turn',{direction:s.direction,degrees:s.degrees}); break }
+      case 'servo': {
+        const angle=Math.max(0,Math.min(180,Number(this.val(s.angle))))
+        this.state.servos[s.channel]=angle
+        this.ev('servo',{channel:s.channel,angle}); break }
+      case 'gpio_write': {
+        this.state.outputs[s.target]=s.state
+        this.ev('gpio',{target:s.target,state:s.state}); break }
       case 'stop':     this.state.moving=false; this.state.speed=0; this.ev('stop',{}); break
       case 'stop_all': this.state.moving=false; this.state.speed=0; this.ev('stop',{all:true}); break
       case 'say': {    const text=String(this.val(s.text)); this.state.displayText=text; this.ev('say',{text}); break }
@@ -125,7 +135,17 @@ export class Simulator {
       case 'save':     this.state.memory.set(s.name,this.state.variables.get(s.name)??0); break
       case 'load': {   const saved=this.state.memory.get(s.name)??0; this.state.variables.set(s.name,saved as any); break }
       case 'list_add':{ const lst=this.state.lists.get(s.list)??[]; lst.push(this.val(s.value) as any); this.state.lists.set(s.list,lst); break }
-      case 'do': {     const def=defs.get(s.name); if (def?.kind==='define') this.run_stmts(def.body,defs,`define:${s.name}`); break }
+      case 'do': {
+        const def=defs.get(s.name)
+        if (def?.kind==='define') {
+          if (def.params && s.args) {
+            def.params.forEach((p, idx) => {
+              if (s.args && s.args[idx]) this.state.variables.set(p, this.val(s.args[idx]) as any)
+            })
+          }
+          this.run_stmts(def.body,defs,`define:${s.name}`)
+        }
+        break }
       case 'if':       if (this.evalCond(s.condition)) this.run_stmts(s.then,defs,ctx); else if (s.else) this.run_stmts(s.else,defs,ctx); break
       case 'repeat': { const n=Number(this.val(s.count)); for (let i=0;i<n&&this.tick<this.max;i++) { this.run_stmts(s.body,defs,ctx); this.tick++ } break }
       case 'while': {  let g=0; while (this.evalCond(s.condition)&&g++<1000) { this.run_stmts(s.body,defs,ctx); this.tick++ } break }
@@ -170,6 +190,8 @@ export class Simulator {
   }
 
   private cmp(l: unknown, op: string, r: unknown): boolean {
+    if (op === '!=') return String(l) !== String(r) && Number(l) !== Number(r)
+    if (op === '==') return l === r || (Number.isFinite(Number(l)) && Number.isFinite(Number(r)) && Number(l) === Number(r))
     const ln=Number(l),rn=Number(r)
     return op==='<'?ln<rn: op==='>'?ln>rn: op==='<='?ln<=rn: op==='>='?ln>=rn: ln===rn
   }

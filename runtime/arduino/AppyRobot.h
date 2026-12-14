@@ -19,7 +19,19 @@
 #pragma once
 #include <Arduino.h>
 #include <EEPROM.h>
-#include <vector>
+
+// Lightweight fixed-capacity list for AVR Uno/Nano (no STL <vector> required)
+template <typename T, size_t CAP = 16>
+class AppyList {
+public:
+    void push_back(const T& val) { if (_len < CAP) _items[_len++] = val; }
+    size_t size() const { return _len; }
+    T& operator[](size_t idx) { return _items[idx < _len ? idx : 0]; }
+    const T& operator[](size_t idx) const { return _items[idx < _len ? idx : 0]; }
+private:
+    T _items[CAP];
+    size_t _len = 0;
+};
 
 // ── Pin configuration struct ──────────────────────────────────────────────────
 
@@ -134,6 +146,19 @@ public:
         else                                 { _drive(128, -128); }
         delay(ms);
         stop();
+    }
+
+    void setServo(const char* channel, int degrees) {
+        int deg = constrain(degrees, 0, 180);
+        Serial.print(F("[SERVO] ")); Serial.print(channel); Serial.print(F("=")); Serial.println(deg);
+    }
+
+    void pinWrite(const char* target, bool state) {
+        uint8_t pin = LED_BUILTIN;
+        if (strcmp(target, "fan") == 0 || strcmp(target, "relay") == 0) pin = 8;
+        pinMode(pin, OUTPUT);
+        digitalWrite(pin, state ? HIGH : LOW);
+        Serial.print(F("[GPIO] ")); Serial.print(target); Serial.println(state ? F("=ON") : F("=OFF"));
     }
 
     // ── Sensors ───────────────────────────────────────────────────────────────

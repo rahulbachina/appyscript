@@ -71,11 +71,18 @@ class Motors:
         # Convert 0-100% to 0-1023 (ESP32 PWM range)
         return min(1023, max(0, int(pct * 10.23)))
 
+    def _set_pwm(self, pwm, pct):
+        pct = min(100, max(0, int(pct)))
+        if hasattr(pwm, 'duty_u16'):
+            pwm.duty_u16(int(pct * 655.35))
+        else:
+            pwm.duty(min(1023, max(0, int(pct * 10.23))))
+
     def _set(self, a_fwd, a_bck, b_fwd, b_bck):
-        self._a_fwd.duty(self._duty(a_fwd))
-        self._a_bck.duty(self._duty(a_bck))
-        self._b_fwd.duty(self._duty(b_fwd))
-        self._b_bck.duty(self._duty(b_bck))
+        self._set_pwm(self._a_fwd, a_fwd)
+        self._set_pwm(self._a_bck, a_bck)
+        self._set_pwm(self._b_fwd, b_fwd)
+        self._set_pwm(self._b_bck, b_bck)
 
     def forward(self, speed=50):
         self._set(speed, 0, speed, 0)
@@ -116,6 +123,19 @@ class Sensors:
         self._touch = Pin(cfg['touch_pin'], Pin.IN)
         self._temp_pin = cfg['temp_pin']
         self._last_shake = 0
+        self._i2c = None
+        self._imu_addr = None
+        try:
+            from machine import I2C
+            self._i2c = I2C(0, scl=Pin(cfg.get('i2c_scl', 22)), sda=Pin(cfg.get('i2c_sda', 21)), freq=400000)
+            found = self._i2c.scan()
+            if 0x68 in found:  # MPU6050
+                self._imu_addr = 0x68
+                self._i2c.writeto_mem(0x68, 0x6B, b'\x00')  # wake MPU6050
+            elif 0x6B in found:  # QMI8658 (M5Stack CoreS3)
+                self._imu_addr = 0x6B
+        except Exception:
+            self._i2c = None
 
     def distance(self):
         """Returns distance in cm using HC-SR04."""
@@ -161,18 +181,36 @@ class Sensors:
         """Returns True if capacitive touch pad is pressed."""
         return self._touch.value() == 0
 
+    def _read_accel_xyz(self):
+        if self._i2c and self._imu_addr == 0x68:
+            try:
+                raw = self._i2c.readfrom_mem(0x68, 0x3B, 6)
+                ax = int.from_bytes(raw[0:2], 'big', True) / 16384.0
+                ay = int.from_bytes(raw[2:4], 'big', True) / 16384.0
+                az = int.from_bytes(raw[4:6], 'big', True) / 16384.0
+                return (ax, ay, az)
+            except Exception:
+                pass
+        return (0.0, 0.0, 1.0)
+
     def shaken(self):
-        """Simulated shake detection via acceleration threshold."""
-        # Real implementation needs an IMU (MPU6050 etc.)
-        return False
+        """Detect shake (> 1.8g acceleration spike) using MPU6050/IMU."""
+        mag = self.acceleration_magnitude()
+        return mag > 1.8
 
     def tilted(self, direction=None):
-        """Simulated tilt. Override with IMU if available."""
-        return False
+        """Detect tilt (> 0.45g lateral tilt) using MPU6050/IMU."""
+        ax, ay, _ = self._read_accel_xyz()
+        if direction == 'left':
+            return ax < -0.45
+        if direction == 'right':
+            return ax > 0.45
+        return abs(ax) > 0.45 or abs(ay) > 0.45
 
     def acceleration_magnitude(self):
-        """Returns total acceleration. Needs IMU library."""
-        return 0
+        """Returns total acceleration in g's from I2C IMU."""
+        ax, ay, az = self._read_accel_xyz()
+        return round((ax * ax + ay * ay + az * az) ** 0.5, 2)
 
 # ── Voice / output ────────────────────────────────────────────────────────────
 
@@ -250,13 +288,34 @@ class Display:
 class Radio:
     def __init__(self):
         self._inbox = []
-        # ESP32 can use ESP-NOW or WiFi — stub for now
-        # Replace with: import espnow / import network
+        self._esp = None
+        try:
+            import network, espnow
+            sta = network.WLAN(network.STA_IF)
+            sta.active(True)
+            self._esp = espnow.ESPNow()
+            self._esp.active(True)
+            self._esp.add_peer(b'\xff\xff\xff\xff\xff\xff')
+        except Exception:
+            self._esp = None
 
     def send(self, message):
-        print(f"[SEND] {message}")
+        payload = str(message)
+        print(f"[SEND] {payload}")
+        if self._esp:
+            try:
+                self._esp.send(b'\xff\xff\xff\xff\xff\xff', payload.encode('utf-8'))
+            except Exception:
+                pass
 
     def received(self):
+        if self._esp:
+            try:
+                _host, msg = self._esp.recv(0)
+                if msg:
+                    self._inbox.append(msg.decode('utf-8', 'ignore'))
+            except Exception:
+                pass
         return len(self._inbox) > 0
 
     def read(self):
@@ -308,6 +367,27 @@ def _stop_all_motors(motors, voice, display):
 
 # ── Main Robot class ───────────────────────────────────────────────────────────
 
+class ServoController:
+    """50Hz PWM Servo & Gripper controller for ESP32."""
+    def __init__(self, cfg):
+        self._pins = {'1': cfg.get('servo_1_pin', 19), 'gripper': cfg.get('servo_gripper_pin', 19)}
+        self._pwms = {}
+
+    def set_angle(self, channel='1', degrees=90):
+        ch = str(channel)
+        pin_num = self._pins.get(ch, 19)
+        if ch not in self._pwms:
+            self._pwms[ch] = PWM(Pin(pin_num), freq=50)
+        deg = max(0, min(180, int(degrees)))
+        duty_u16 = int(1638 + (deg / 180.0) * (8192 - 1638))
+        pwm = self._pwms[ch]
+        if hasattr(pwm, 'duty_u16'):
+            pwm.duty_u16(duty_u16)
+        else:
+            pwm.duty(int(duty_u16 / 64))
+        print(f"[SERVO] {ch}={deg}")
+
+
 class Robot:
     """
     Main entry point for AppyScript-generated programs.
@@ -331,7 +411,9 @@ class Robot:
     def __init__(self, config=None):
         cfg = {**DEFAULT_CONFIG, **(config or {})}
         self.move    = Motors(cfg)
+        self.servo   = ServoController(cfg)
         self.sensor  = Sensors(cfg)
+        self._gpio_outs = {}
         self.voice   = Voice(cfg)
         self.display = Display(cfg)
         self.radio   = Radio()
@@ -345,6 +427,15 @@ class Robot:
 
     def button_b(self):
         return self._btn_b.value() == 0
+
+    def pin_write(self, target, state=True):
+        """Toggle a named GPIO output (fan, pump, led, relay) safely."""
+        pin_map = {'led': 2, 'fan': 26, 'pump': 27, 'relay': 26}
+        pin_num = pin_map.get(str(target).lower(), 2)
+        if pin_num not in self._gpio_outs:
+            self._gpio_outs[pin_num] = Pin(pin_num, Pin.OUT)
+        self._gpio_outs[pin_num].value(1 if state else 0)
+        print(f"[GPIO] {target}={'ON' if state else 'OFF'}")
 
     def stop_all(self):
         _stop_all_motors(self.move, self.voice, self.display)

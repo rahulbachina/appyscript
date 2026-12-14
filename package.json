@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "The first English-first programming language for educational robotics. Compile to ESP32, Pico, micro:bit, Arduino, and CircuitPython.",
   "author": "Applaa <rahul.bachin@gmail.com>",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "homepage": "https://github.com/rahulbachina/appyscript",
   "repository": {
     "type": "git",

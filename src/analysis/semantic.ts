@@ -50,6 +50,9 @@ export class SemanticAnalyser {
     } else if (block.kind === 'forever') {
       this.analyseStatements(block.body, hardware)
     } else if (block.kind === 'define') {
+      if (block.params) {
+        for (const p of block.params) this.declaredVars.add(p)
+      }
       this.analyseStatements(block.body, hardware)
     }
   }
@@ -139,6 +142,8 @@ export class SemanticAnalyser {
 
       case 'move':
       case 'turn':
+      case 'servo':
+      case 'gpio_write':
       case 'stop':
       case 'say':
       case 'play':
