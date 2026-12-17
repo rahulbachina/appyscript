@@ -12,6 +12,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { compile, validate, explain, TARGETS, KEYWORDS } from './compiler'
 import { simulate } from './simulation/simulator'
+import { runScenarios } from './simulation/scenarios'
 import { skillsCommand } from './skills-installer'
 
 const args = process.argv.slice(2)
@@ -151,7 +152,27 @@ switch (command) {
       process.exit(1)
     }
 
+    const suite = option('scenarios')
+    const timeline = option('timeline')
+    let sensorTimeline
+    try {
+      if (flag('scenarios') && !suite || flag('timeline') && !timeline)
+        throw new Error('Supply a JSON file path for the simulation option.')
+      if (suite) {
+        const results = runScenarios(compiled.ast, JSON.parse(readFile(suite)))
+        console.log(JSON.stringify(results, null, 2))
+        if (results.some(test => !test.passed)) process.exitCode = 1
+        break
+      }
+      if (timeline) sensorTimeline = JSON.parse(readFile(timeline))
+    } catch (error) {
+      console.error(String(error))
+      process.exit(1)
+    }
+
     const result = simulate(compiled.ast, {
+      sensorTimeline,
+      seed: option('seed') === undefined ? undefined : Number(option('seed')),
       sensors: sensors as any,
       buttons: { a: flag('button-a'), b: flag('button-b') },
       triggerEvents: [
@@ -164,6 +185,8 @@ switch (command) {
     console.log(`\nSimulation: ${path.basename(file)}`)
     printDivider()
     console.log(`  Result : ${result.success ? '✔ Success' : '✖ Error'}`)
+    if (!result.success) process.exitCode = 1
+    console.log(`  Elapsed: ${result.elapsedMs} ms`)
     console.log(`  Ticks  : ${result.ticks}`)
     console.log(`  Events : ${result.events.length}`)
     if (result.error) console.log(`  Error  : ${result.error}`)
@@ -171,7 +194,7 @@ switch (command) {
     console.log('\nEvent log:')
     for (const ev of result.events) {
       const detail = Object.entries(ev.data).map(([k,v]) => `${k}=${JSON.stringify(v)}`).join(', ')
-      console.log(`  [${String(ev.tick).padStart(3)}] ${ev.type.padEnd(10)} ${detail}`)
+      console.log(`  [${ev.timeMs} ms, line ${ev.sourceLine ?? '?'}] ${ev.type.padEnd(10)} ${detail}`)
     }
     printDivider()
     const s = result.finalState
@@ -220,7 +243,8 @@ Usage:
   appyscript compile   <file.appy> --target <target> [--strict] [--source-map]
   appyscript validate  <file.appy>
   appyscript explain   <file.appy>
-  appyscript simulate  <file.appy> [--sensor-distance=50] [--button-a] [--shaken]
+  appyscript simulate  <file.appy> [--sensor-distance=50] [--button-a] [--shaken] [--timeline readings.json] [--seed N]
+  appyscript simulate  <file.appy> --scenarios cases.json
   appyscript list-targets
   appyscript list-keywords
   appyscript skills    list | add <name> [--all] [--agent claude|cursor|codex]

@@ -13,9 +13,17 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import { compile, validate, explain, TARGETS, KEYWORDS, type Target } from '../compiler'
-import { simulate } from '../simulation/simulator'
+import { runScenarios, type Scenario } from '../simulation/scenarios'
+import { simulate, type SensorSample } from '../simulation/simulator'
 import { formatDiagnostics } from '../diagnostics'
 import { HARDWARE_PROFILES } from '../plugins'
+
+const timelineSchema = {
+  type:'array', maxItems:10000, description:'Time-ordered virtual sensor readings in milliseconds.',
+  items:{type:'object', required:['timeMs','sensors'], properties:{
+    timeMs:{type:'integer', minimum:0}, sensors:{type:'object',additionalProperties:{type:'number'}}
+  }}
+}
 
 const server = new Server(
   { name: 'appyscript', version: '2.0.0' },
@@ -128,13 +136,37 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
             items: { type: 'string', enum: ['shaken', 'tilted', 'received'] },
             description: 'Which event triggers to fire',
           },
+          sensorTimeline: timelineSchema,
+          seed: { type:'integer', description:'Replay random choices with this seed.' },
           maxTicks: {
-            type: 'number',
+            type: 'integer', minimum:1, maximum:1000,
             description: 'Max simulation loop iterations (default 50)',
           },
         },
         required: ['source'],
       },
+    },
+    {
+      name: 'appyscript_test_suite',
+      description: 'Compare simulated events in order for up to 32 scenarios. Include optional timeMs and data fields to check. Returns the first mismatch per case.',
+      inputSchema: {
+        type:'object', required:['source','scenarios'], properties:{
+          source:{type:'string'}, target:{type:'string',default:'esp32'},
+          scenarios:{type:'array',minItems:1,maxItems:32,items:{
+            type:'object',required:['name','expected'],properties:{
+              name:{type:'string'},
+              inputs:{type:'object',properties:{
+                sensors:{type:'object'}, sensorTimeline:timelineSchema,
+                buttons:{type:'object'},triggerEvents:{type:'array',items:{type:'string'}},
+                seed:{type:'integer'},maxTicks:{type:'integer',minimum:1,maximum:1000}
+              }},
+              expected:{type:'array',items:{type:'object',required:['type'],properties:{
+                type:{type:'string'},timeMs:{type:'number'},data:{type:'object'}
+              }}}
+            }
+          }}
+        }
+      }
     },
     {
       name: 'appyscript_hardware_info',
@@ -241,6 +273,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       // ── simulate ──────────────────────────────────────────────────────────────
+      case 'appyscript_test_suite':
       case 'appyscript_simulate': {
         const source = args?.source as string
 
@@ -261,7 +294,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           }
         }
 
+        if (name === 'appyscript_test_suite') {
+          const results = runScenarios(valResult.ast, args?.scenarios as Scenario[])
+          const success = results.every(test => test.passed)
+          return {isError:!success, content:[{type:'text',text:JSON.stringify({success,results})}]}
+        }
         const result = simulate(valResult.ast, {
+          sensorTimeline: args?.sensorTimeline as SensorSample[] | undefined,
+          seed: args?.seed as number | undefined,
           sensors:      (args?.sensors as any) ?? {},
           buttons:      (args?.buttons as any) ?? {},
           triggerEvents: (args?.triggerEvents as string[]) ?? [],
@@ -269,15 +309,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         })
 
         return {
+          isError: !result.success,
           content: [{
             type: 'text',
             text: JSON.stringify({
               success: result.success,
+              elapsedMs: result.elapsedMs,
               target,
               ticks:   result.ticks,
               error:   result.error ?? null,
               events:  result.events.map(e => ({
-                tick: e.tick,
+                tick: e.tick, timeMs: e.timeMs, line: e.sourceLine,
                 type: e.type,
                 ...e.data,
               })),
@@ -290,7 +332,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 variables:   Object.fromEntries(result.finalState.variables),
               },
               executionTrace: result.executionTrace.slice(0, 20).map(t => ({
-                tick:    t.tick,
+                tick:    t.tick, timeMs: t.timeMs, conditionMet: t.conditionMet, checkedAtMs: t.checkedAtMs, sensors: t.stateSnapshot.sensors,
                 block:   t.blockKind,
                 stmt:    t.statementKind,
                 line:    t.sourceLine,

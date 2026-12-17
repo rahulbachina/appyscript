@@ -41,22 +41,19 @@ jobs:
       - name: Python AST Gate (Verify all compiled ESP32 & Pico MicroPython is syntax-valid)
         run: |
           python3 - <<'PY'
-          import ast, glob, subprocess, sys
-          for path in sorted(glob.glob("examples/*.appy")):
+          import ast, shutil, subprocess, tempfile
+          from pathlib import Path
+          examples = sorted(Path("examples").glob("*.appy")) + sorted(Path("examples/replay").glob("*.appy"))
+          assert examples, "No AppyScript examples found"
+          for path in examples:
               for target in ("esp32", "pico"):
-                  proc = subprocess.run(
-                      ["node", "dist/cli.js", "compile", path, "--target", target],
-                      capture_output=True, text=True
-                  )
-                  if proc.returncode != 0:
-                      print(f"FAIL compile {path} -> {target}: {proc.stderr}")
-                      sys.exit(1)
-                  try:
-                      ast.parse(proc.stdout)
-                  except SyntaxError as exc:
-                      print(f"SYNTAX ERROR in generated {target} Python for {path}: {exc}")
-                      sys.exit(1)
-          print("All examples compiled to 100% valid Python AST on ESP32 & Pico!")
+                  # The compiler writes a sibling .py file and prints diagnostics to stdout.
+                  with tempfile.TemporaryDirectory() as folder:
+                      source = Path(folder) / path.name
+                      shutil.copyfile(path, source)
+                      subprocess.run(["node", "dist/cli.js", "compile", str(source), "--target", target], check=True)
+                      ast.parse(source.with_suffix(".py").read_text(encoding="utf8"), filename=f"{path} ({target})")
+          print(f"Parsed {2 * len(examples)} generated Python programs.")
           PY
 
   lint:

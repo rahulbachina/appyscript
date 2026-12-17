@@ -8,6 +8,12 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [1.0.0] — Unreleased (coming soon)
 
+### Simulation and agent testing
+
+- Fixed truncated repeats, silent conditional wait and while timeouts, and timestamps after waits and timed motion.
+- Added timed sensor input, seeded replay, virtual world sampling, source lines and scenario comparisons in the API, CLI and MCP server.
+- The CLI returns a nonzero exit code for simulation failure. Event ticks now count elapsed 50 ms intervals. Use elapsedMs for exact timing.
+
 ### 🎉 First public release
 
 AppyScript is the first English-first programming language for educational robotics.

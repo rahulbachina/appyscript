@@ -185,95 +185,22 @@ Response:
 
 ## 4. `appyscript_simulate`
 
-Run AppyScript in a JavaScript simulator. No physical hardware needed. Returns a trace of events, the final hardware state, and a step-by-step execution log.
+Provide the program and inputs as top-level arguments. This example waits for a visitor.
 
-### Parameters
-
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| `source` | `string` | yes | AppyScript source code to simulate |
-| `opts` | `SimulateOptions` | no | Simulation options (see below) |
-
-```ts
-type SimulateOptions = {
-  durationMs?: number        // how long to simulate in ms (default: 5000)
-  inputs?: InputEvent[]      // synthetic hardware events to inject
-  maxSteps?: number          // safety cap on execution steps (default: 10000)
-}
-
-type InputEvent = {
-  timeMs: number             // when to fire the event
-  pin: number                // which pin
-  event: "press" | "release" | "analog"
-  value?: number             // for analog events
-}
-```
-
-### Return Type
-
-```ts
-{
-  success: boolean
-  events: SimEvent[]         // all hardware events that occurred
-  finalState: PinState[]     // pin states at end of simulation
-  executionTrace: TraceStep[]
-  error?: string             // set when success is false
-}
-
-type SimEvent = {
-  timeMs: number
-  type: string               // e.g. "pin.write", "serial.print"
-  pin?: number
-  value?: number | boolean
-  message?: string
-}
-
-type PinState = {
-  pin: number
-  mode: "input" | "output" | "pwm"
-  value: number | boolean
-}
-
-type TraceStep = {
-  timeMs: number
-  line: number
-  description: string
-}
-```
-
-### Example
-
-Request:
 ```json
 {
-  "source": "pin led = 2\nloop:\n  led.on()\n  wait 200ms\n  led.off()\n  wait 200ms",
-  "opts": { "durationMs": 1000 }
+  "source": "when start\n  wait until distance < 10cm\n  say \"Near\"\nend",
+  "target": "esp32",
+  "sensors": {"distance": 40},
+  "sensorTimeline": [{"timeMs": 150, "sensors": {"distance": 8}}],
+  "seed": 42,
+  "maxTicks": 20
 }
 ```
 
-Response:
-```json
-{
-  "success": true,
-  "events": [
-    { "timeMs": 0,   "type": "pin.write", "pin": 2, "value": true },
-    { "timeMs": 200, "type": "pin.write", "pin": 2, "value": false },
-    { "timeMs": 400, "type": "pin.write", "pin": 2, "value": true },
-    { "timeMs": 600, "type": "pin.write", "pin": 2, "value": false },
-    { "timeMs": 800, "type": "pin.write", "pin": 2, "value": true },
-    { "timeMs": 1000,"type": "pin.write", "pin": 2, "value": false }
-  ],
-  "finalState": [
-    { "pin": 2, "mode": "output", "value": false }
-  ],
-  "executionTrace": [
-    { "timeMs": 0,   "line": 2, "description": "Entered loop block" },
-    { "timeMs": 0,   "line": 3, "description": "led.on() — set pin 2 HIGH" },
-    { "timeMs": 200, "line": 4, "description": "wait 200ms — resumed" },
-    { "timeMs": 200, "line": 5, "description": "led.off() — set pin 2 LOW" }
-  ]
-}
-```
+The reply contains JSON text. Check `success`, `elapsedMs`, `events`, `finalState` and the first 20 entries of `executionTrace`. The example emits a single speech event at 150 ms. Each event identifies the source line when available. Conditional waits report their last reading and check time. Without a matching reading this example fails after 1,000 ms.
+
+Optional inputs include `buttons` with boolean keys `a` and `b` and `triggerEvents` containing `shaken`, `tilted` or `received`. They fire on the first poll. Set `maxTicks` between 1 and 1000. The default is 50 polls. Each conditional wait has its own poll limit. Timed actions advance the virtual clock independently.
 
 ---
 
@@ -501,20 +428,26 @@ Response (excerpt):
 
 ---
 
-## Error Handling
+## 8. `appyscript_test_suite`
 
-All tools return HTTP-style structured errors when something goes wrong at the MCP layer:
+Run 1 to 32 isolated scenarios for one program. Include an optional target or use the default ESP32.
 
 ```json
 {
-  "error": {
-    "code": -32602,
-    "message": "Invalid params: 'target' must be one of [esp32, arduino-uno, rpi-pico, microbit, simulator, embedded]"
-  }
+  "source": "when start\n  wait until distance < 10cm\n  say \"Near\"\nend",
+  "scenarios": [{
+    "name": "Visitor approaches",
+    "inputs": {"sensors": {"distance": 40}, "sensorTimeline": [{"timeMs": 150, "sensors": {"distance": 8}}]},
+    "expected": [{"type": "say", "timeMs": 150, "data": {"text": "Near"}}]
+  }]
 }
 ```
 
-Application-level failures (bad source code, unknown identifier) are returned inside the tool's normal response shape with `success: false` or `valid: false` — they are not MCP errors.
+Inputs use the simulation fields above. The suite uses seed 0 unless overridden. The expected array must match the event count and order. Each event requires a type. Time and individual data fields are optional checks. Results include the first mismatch per failing case with a zero-based event index or a runtime error.
+
+## Error handling
+
+Check the MCP `isError` flag before using a tool result. Simulation failures and mismatched suites set this flag. Read the returned text for validation details or the failing scenario.
 
 ## Recommended Call Order for Code Generation
 
@@ -525,6 +458,6 @@ Application-level failures (bad source code, unknown identifier) are returned in
 4. [write AppyScript source]
 5. appyscript_validate(source)          → catch errors early
 6. appyscript_compile(source, target)   → get output code
-7. appyscript_simulate(source, opts)    → confirm behaviour (optional)
+7. appyscript_simulate({source, sensors})    → confirm behaviour (optional)
 8. appyscript_explain(source)           → generate user-facing description
 ```

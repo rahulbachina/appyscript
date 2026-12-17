@@ -10,7 +10,7 @@ export { parse } from './parser'
 export type { Program, Block, Statement, Trigger, Condition, Value, SourceLocation } from './ast'
 
 export { simulate, Simulator } from './simulation/simulator'
-export type { SimulationResult, SimulationOptions, RobotState, SimEvent } from './simulation/simulator'
+export type { SimulationResult, SimulationOptions, RobotState, SimEvent, SensorSample, TraceEntry } from './simulation/simulator'
 
 export { DiagnosticBag, formatDiagnostics, CODES } from './diagnostics'
 export type { Diagnostic, DiagnosticSeverity } from './diagnostics'
@@ -22,3 +22,5 @@ export { SourceMap } from './sourcemap'
 
 export { SemanticAnalyser } from './analysis/semantic'
 export { Linter } from './analysis/linter'
+
+export { runScenarios, type Scenario } from './simulation/scenarios'

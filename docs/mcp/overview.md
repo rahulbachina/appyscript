@@ -27,7 +27,7 @@ With the AppyScript MCP server, the AI can:
 2. Call `appyscript_hardware_info(target)` to get the actual `HardwareProfile` — pins, peripherals, clock
 3. Write AppyScript source, then call `appyscript_validate(source)` to catch errors before showing code to the user
 4. Call `appyscript_compile(source, target)` to produce real output code
-5. Call `appyscript_simulate(source, opts)` to run the logic and confirm behaviour without physical hardware
+5. Call `appyscript_simulate({source, sensors})` to run the logic and confirm behaviour without physical hardware
 
 This loop — generate, validate, compile, simulate — is fully automated. The AI never leaves the conversation.
 
@@ -117,6 +117,7 @@ export MCP_SERVER="npx appyscript@latest mcp"
 | Discover language keywords | `appyscript_list_keywords` |
 | Validate code before showing it | `appyscript_validate` |
 | Compile to target output | `appyscript_compile` |
+| Compare a program against timed examples | `appyscript_test_suite` |
 | Test logic without hardware | `appyscript_simulate` |
 | Explain existing AppyScript | `appyscript_explain` |
 

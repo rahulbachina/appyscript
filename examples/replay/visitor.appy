@@ -1,0 +1,4 @@
+when start
+  wait until distance < 10cm
+  say "Near"
+end

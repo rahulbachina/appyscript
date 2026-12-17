@@ -224,7 +224,10 @@ appyscript list-keywords
 | `--sensor-<name>=<N>` | Override sensor value in simulation |
 | `--button-a / --button-b` | Press buttons in simulation |
 | `--shaken / --tilted` | Fire gesture events in simulation |
-| `--max-ticks=<N>` | Limit simulation iterations (default 50) |
+| `--max-ticks=<N>` | Set the number of polls for event handlers and the limit per conditional wait (1–1000, default 50) |
+| `--timeline readings.json` | Replay timed sensor samples |
+| `--seed N` | Repeat the same random choices |
+| `--scenarios cases.json` | Compare simulated events with expected results using the inputs in each case |
 
 ---
 
@@ -271,6 +274,26 @@ result.events           // SimEvent[] — everything the robot did
 result.finalState       // RobotState — position, expression, variables
 result.executionTrace   // ExecutionTraceEntry[] — per-statement trace
 ```
+
+### Replay a sensor recording
+
+Try the visitor example from the repository root after building.
+
+```sh
+node dist/cli.js simulate examples/replay/visitor.appy --scenarios examples/replay/visitor.json
+```
+
+The first visitor is already close. The next visitor reaches exactly 10 cm at 50 ms. The program should wait until the reading drops to 9 cm at 150 ms. Change `<` to `<=` and rerun to see the first difference. The CLI exits with status 1 on a failed check or simulation error.
+
+Use `runScenarios(ast, cases)` for the same comparison in JavaScript. Each scenario starts fresh with its own inputs. The [example cases](examples/replay/visitor.json) show the JSON format. Compare all events in order by type, with optional exact `timeMs` and selected `data` fields. Scenarios default to seed 0. Use an explicit integer seed for repeatable standalone simulations. Random choices otherwise use the host generator.
+
+#### Virtual time
+
+- Events include `timeMs`, `sourceLine` when available, and `tick` as the number of complete 50 ms intervals elapsed. Use `result.elapsedMs` for elapsed time. These values can exceed the number of polls.
+- Startup runs at zero. Waits and timed moves advance the clock by their duration. Turns are instantaneous. Each event poll and completed while iteration advances 50 ms. Timers crossed during a blocking action fire once at the next poll.
+- `sensorTimeline` takes up to 10,000 samples in nondecreasing order. Each sample has a nonnegative integer `timeMs` and a `sensors` object. Readings persist until updated. At a time boundary the simulator applies all samples due. A JavaScript `world` callback can override distance and position after movement, as used in Robot Lab.
+- A conditional wait checks immediately and every 50 ms through the last allowed poll. On timeout the run fails and later commands do not execute. Finite repeats use an independent instruction budget. A run stops with an error after 10,000 steps or 1,000 iterations of a single while loop. Loop iterations and conditional waiting polls count towards the step budget.
+- This is a sequential simulation. Continuous actuator motion, concurrent hardware events and real stopping distances need separate physical testing.
 
 ### Plugin API — custom backends
 
@@ -321,7 +344,8 @@ For a client that accepts this configuration, replace the example path with the 
 | `appyscript_compile` | Compile source → hardware code with rich diagnostics |
 | `appyscript_validate` | Validate syntax + semantics + lint |
 | `appyscript_explain` | Plain English program summary |
-| `appyscript_simulate` | Run without hardware — inject sensor values |
+| `appyscript_simulate` | Run without hardware using simulated sensor inputs |
+| `appyscript_test_suite` | Replay scenarios and report mismatched events |
 | `appyscript_hardware_info` | Sensor availability and memory for a target |
 | `appyscript_list_targets` | All supported platforms |
 | `appyscript_list_keywords` | Full keyword list |
@@ -388,7 +412,7 @@ AppyScript is open to the global education community.
 
 ```bash
 npm run build    # TypeScript → dist/
-npm test         # 42 tests
+npm test         # regression suite
 ```
 
 ---
@@ -428,9 +452,9 @@ src/
 ├── simulation/
 │   └── simulator.ts      JS execution engine (no hardware needed)
 ├── mcp/
-│   └── server.ts         MCP server (7 tools for AI agents)
+│   └── server.ts         MCP server (8 tools for AI agents)
 └── test/
-    └── compiler.test.ts  42 tests (Node.js built-in runner)
+    └── compiler.test.ts  Node.js regression tests
 ```
 
 ---

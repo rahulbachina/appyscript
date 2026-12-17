@@ -4,7 +4,7 @@
 
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { compile, validate, explain, simulate as simFn } from '../index'
+import { compile, validate, explain, runScenarios, simulate as simFn } from '../index'
 import { tokenize } from '../lexer'
 import { parse } from '../parser'
 import { SemanticAnalyser } from '../analysis/semantic'
@@ -746,7 +746,6 @@ describe('wait until', () => {
   it('simulator blocks until condition is true', () => {
     const src = `when start\n  wait until distance < 30cm\n  show happy\nend`
     const ast = parse(tokenize(src))
-    // distance starts at 100 — but simulator ticks increment so wait_until exits after guard
     const result = new Simulator({ sensors:{ distance:20 } }).run(ast)
     assert.ok(result.success)
     assert.ok(result.events.some(e => e.type==='show' && (e.data as any).expression==='happy'))
@@ -1012,5 +1011,155 @@ describe('Academy regressions', () => {
     assert.equal(result.success, true)
     assert.deepEqual(result.events.map(event => event.type), ['say', 'stop'])
     assert.equal(result.finalState.moving, false)
+  })
+})
+
+it('samples the world before start and again after a timed move', () => {
+  const {ast} = compile(`when start
+  if distance > 10cm
+    move forward at 50% for 1s
+  end
+  if distance < 5cm
+    say "Near"
+  end
+end`, 'esp32')
+  assert.ok(ast)
+  const samples:number[] = []
+  const result = simFn(ast, { sensors:{distance:0}, world: ({x,y},i) => {
+    samples.push(i)
+    return {x,y:Math.min(8,y),distance:12-y}
+  }})
+  assert.deepEqual(samples,[0,1])
+  assert.equal(result.finalState.position.y,8)
+  assert.equal(result.finalState.displayText,'Near')
+})
+
+describe('Simulation time and sensor replay', () => {
+  const start = (body:string) => parse(tokenize('when start\n  '+body+'\nend'))
+  const near = start('wait until distance < 10cm\n  say "Near"')
+  const inputs = {maxTicks:2, sensors:{distance:40}, sensorTimeline:[{timeMs:100,sensors:{distance:8}}]}
+
+  it('finishes finite repeats even when the poll count is smaller', () => {
+    const r = simFn(start('repeat 25 times\n    say "Hi"\n  end'), {maxTicks:20})
+    assert.ok(r.success)
+    assert.equal(r.events.length,25)
+  })
+
+  it('advances event time for waits and timed motion, including fractional ticks', () => {
+    const r = simFn(start('wait 1s\n  say "Go"\n  move forward at 50% for 525ms\n  say "Done"'))
+    assert.deepEqual(r.events.map(e=>e.timeMs),[0,1000,1000,1525])
+    assert.deepEqual(r.events.map(e=>e.tick),[0,20,20,30])
+    assert.equal(r.events.at(-1)?.sourceLine,5)
+    assert.equal(r.elapsedMs,1525)
+  })
+
+  it('fails a blocked wait without running the next command', () => {
+    const r = simFn(near,{maxTicks:20,sensors:{distance:40}})
+    assert.equal(r.success,false)
+    assert.match(r.error!,/Line 2.*timed out/)
+    assert.equal(r.elapsedMs,1000)
+    assert.equal(r.events.length,0)
+    assert.equal(r.executionTrace[0].conditionMet,false)
+  })
+
+  it('accepts a reading on the last poll but never reads ahead', () => {
+    const r = simFn(near,inputs)
+    assert.ok(r.success)
+    assert.equal(r.events[0].timeMs,100)
+    assert.equal(r.executionTrace[0].stateSnapshot.sensors?.distance,8)
+    assert.equal(r.executionTrace[0].checkedAtMs,100)
+    assert.equal(simFn(near,{...inputs,maxTicks:1}).success,false)
+  })
+
+  it('checks time-zero input immediately and records the branch and sensor', () => {
+    const r=simFn(start('if distance < 10cm\n    say "Near"\n  end'),{sensorTimeline:[{timeMs:0,sensors:{distance:4}}]})
+    assert.equal(r.executionTrace[0].conditionMet,true)
+    assert.equal(r.executionTrace[0].stateSnapshot.sensors?.distance,4)
+    assert.equal(r.elapsedMs,0)
+  })
+
+  it('does not lose button presses or duplicate missed timer intervals after a wait', () => {
+    const r=simFn(parse(tokenize('when start\n  wait 1s\nend\nwhen button_a pressed\n  say "A"\nend\nwhen timer 200ms\n  say "Time"\nend')), {buttons:{a:true},maxTicks:4})
+    assert.deepEqual(r.events.slice(1).map(e=>[e.timeMs,e.data.text]),[[1050,'A'],[1050,'Time'],[1200,'Time']])
+  })
+
+  it('stops safely on loop limits and honours stop all inside repeats', () => {
+    for (const body of ['while distance > 0cm\n    show happy\n  end','repeat 20000 times\n    show happy\n  end']) {
+      const r=simFn(start('move forward at 50%\n  '+body+'\n  say "Done"'))
+      assert.equal(r.success,false)
+      assert.equal(r.finalState.moving,false)
+      assert.equal(r.finalState.displayText,'')
+    }
+    const stopped=simFn(start('repeat 20000 times\n    stop all\n  end'))
+    assert.ok(stopped.success)
+    assert.equal(stopped.events.length,1)
+  })
+
+  it('rejects invalid readings, unordered samples and invalid poll counts', () => {
+    for (const opts of [{maxTicks:NaN},{maxTicks:0},{sensors:{distance:Infinity}},
+      {sensorTimeline:[{timeMs:3,sensors:{}},{timeMs:2,sensors:{}}]}]) {
+      const r=simFn(start('say "Go"'),opts)
+      assert.ok(!r.success && !r.events.length)
+    }
+  })
+
+  it('resets the virtual clock, seed and sensor cursor between replays', () => {
+    const sim=new Simulator({...inputs,seed:123})
+    const ast=start('wait until distance < 10cm\n  repeat 8 times\n    show number pick random 1 to 10\n  end')
+    const a=sim.run(ast)
+    assert.equal(a.events.length,8)
+    assert.deepEqual(a,sim.run(ast))
+  })
+
+  it('checks order, contents, times, extra events and failures in isolated scenarios', () => {
+    const expected = [{type:'say' as const,timeMs:100,data:{text:'Near'}}]
+    const results = runScenarios(near,[
+      {name:'near',inputs,expected},
+      {name:'wrong time',inputs,expected:[{type:'say',timeMs:50}]},
+      {name:'extra event',inputs,expected:[]},
+      {name:'wrong output',inputs,expected:[{type:'say',data:{text:'Far'}}]},
+      {name:'missing output',inputs,expected:[...expected,...expected]},
+      {name:'timeout',expected:[]}
+    ])
+    assert.deepEqual(results.map(r=>r.passed),[true,false,false,false,false,false])
+    assert.throws(()=>runScenarios(near,[]))
+  })
+})
+
+describe('Simulation entry points', () => {
+  const example = 'examples/replay/visitor.appy'
+  const cases = 'examples/replay/visitor.json'
+  it('runs the example suite and returns a nonzero CLI status on timeout', async () => {
+    const {spawnSync} = await import('node:child_process')
+    const run = (...args:string[]) => spawnSync(process.execPath,['dist/cli.js','simulate',example,...args],{encoding:'utf8'})
+    const suite = run('--scenarios',cases)
+    assert.equal(suite.status,0,suite.stderr)
+    assert.deepEqual(JSON.parse(suite.stdout).map((r:{passed:boolean})=>r.passed),[true,true])
+    const failure = run('--sensor-distance=40','--max-ticks=2')
+    assert.equal(failure.status,1)
+    assert.match(failure.stdout,/timed out/)
+  })
+
+  it('replays the same scenarios via MCP and flags a mismatched event', async () => {
+    const {Client} = await import('@modelcontextprotocol/sdk/client/index.js')
+    const {StdioClientTransport} = await import('@modelcontextprotocol/sdk/client/stdio.js')
+    const {readFileSync} = await import('node:fs')
+    const client = new Client({name:'simulator-test',version:'1.0'})
+    const source = readFileSync(example,'utf8')
+    const scenarios = JSON.parse(readFileSync(cases,'utf8'))
+    try {
+      await client.connect(new StdioClientTransport({command:process.execPath,args:['dist/mcp/server.js'],stderr:'ignore'}))
+      const call = (name:string,opts:Record<string,unknown>) => client.callTool({name,arguments:{source,...opts}})
+      assert.ok((await client.listTools()).tools.some(t=>t.name==='appyscript_test_suite'))
+      const result = await call('appyscript_simulate',scenarios[1].inputs)
+      const message = (result.content as Array<{text:string}>)[0].text
+      assert.equal(JSON.parse(message).events[0].timeMs,150)
+      assert.equal((await call('appyscript_simulate',{maxTicks:1})).isError,true)
+      assert.equal((await call('appyscript_test_suite',{scenarios})).isError,false)
+      scenarios[1].expected[0].timeMs=50
+      assert.equal((await call('appyscript_test_suite',{scenarios})).isError,true)
+    } finally {
+      await client.close()
+    }
   })
 })

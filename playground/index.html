@@ -567,7 +567,7 @@ function renderSim(result) {
       `${esc(k)}=<b style="color:var(--accent2)">${esc(String(v))}</b>`
     ).join(' ')
     return `<div class="sim-event">
-      <span class="sim-tick">[${e.tick}]</span>
+      <span class="sim-tick">${e.timeMs} ms · L${e.sourceLine ?? "?"}</span>
       <span class="sim-type">${esc(e.type)}</span>
       <span>${detail}</span>
     </div>`
@@ -580,7 +580,7 @@ function renderSim(result) {
 
   $('sim-panel').innerHTML = `
     <div style="padding:12px 0 8px;font-size:12px;color:var(--muted)">
-      ${result.success?'✔':'✖'} ${result.events.length} events · ${result.ticks} ticks
+      ${result.success?'✔':'✖'} ${result.events.length} events · ${result.elapsedMs} ms
       ${result.error?`<span style="color:var(--error)"> · ${esc(result.error)}</span>`:''}
     </div>
     ${evHtml}
